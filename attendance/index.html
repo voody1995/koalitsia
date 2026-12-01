@@ -375,7 +375,7 @@ function cellHTML(sid,d0){
   if(abs>=22)label=first.note||rname(first);
   else{
     const idx=segs.map((e,k)=>e?k:-1).filter(k=>k>=0);
-    label=p2(idx[0])+'–'+p2(idx[idx.length-1]+1);
+    label='\u2066'+p2(idx[0])+'–'+p2(idx[idx.length-1]+1)+'\u2069';
   }
   return {html:`<div class="mini" style="background:linear-gradient(to left,${stops.join(',')});${abs<22?'color:var(--ink)':''}" title="${esc(evs.map(e=>rname(e)+' '+fmtDT(e.start)+'→'+(e.end==null?'?':fmtDT(e.end))).join('\n'))}">${esc(label)}</div>`,
     full:false,absAll:abs===24};

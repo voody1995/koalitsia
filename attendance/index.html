@@ -137,6 +137,9 @@ table.s th{font-size:12px;color:var(--mut);border-top:0}
 .sol{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .sol input{flex:1}
 [hidden]{display:none!important}
+.txt{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px;font-family:inherit;font-size:14px;line-height:1.7;margin:10px 0;direction:rtl}
+a.btn{text-decoration:none;display:inline-block;color:inherit}
+.banner.bad{background:var(--badbg);color:var(--bad)}
 [data-act=req]{cursor:pointer}
 .nm[data-act=req]:hover,b[data-act=req]:hover{text-decoration:underline}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -230,9 +233,10 @@ function presentCount(t){let n=0;for(const s of act())if(!active(s.id,t))n++;ret
 /* ========= מצב תצוגה ========= */
 const today0=sod(Date.now());
 const S={tab:'now',day:today0,from:today0,span:14,at:null,
+  sumDay:null,sumWeek:null,
   stat:{range:'sofar',a:null,b:null,sort:'name'},
   plan:{a:null,b:null,n:8,h:4,days:14}};
-const TABS=[['now','עכשיו'],['day','יום לפי שעות'],['days','ימים קרובים'],['plan','תכנון'],['stats','סטטיסטיקה'],['set','הגדרות']];
+const TABS=[['now','עכשיו'],['day','יום לפי שעות'],['days','ימים קרובים'],['plan','תכנון'],['sum','סיכומים'],['stats','סטטיסטיקה'],['set','הגדרות']];
 
 /* ========= רינדור ========= */
 function render(){
@@ -240,7 +244,7 @@ function render(){
   $('#fab').hidden=S.tab==='set';
   const app=$('#app');
   if(!DB.soldiers.length&&S.tab!=='set'){app.innerHTML=emptyView();return}
-  const v={now:viewNow,day:viewDay,days:viewDays,plan:viewPlan,stats:viewStats,set:viewSet}[S.tab];
+  const v={now:viewNow,day:viewDay,days:viewDays,plan:viewPlan,sum:viewSum,stats:viewStats,set:viewSet}[S.tab];
   app.innerHTML=v();
   if(S.tab==='day')scrollDay();
 }
@@ -264,6 +268,7 @@ function viewNow(){
   const trans=upcoming(t,36*H);
   return `
   ${live?'':`<div class="banner">מציג את המצב ב־${fmtDT(t)} · <button class="btn sm" data-act="at-now">חזרה לעכשיו</button></div>`}
+  ${(DB.minForce||0)>0&&P<DB.minForce?`<div class="banner bad">⚠ נמצאים רק ${P}. מתחת למינימום שהגדרת (${DB.minForce})</div>`:''}
   <div class="card hero">
     <div><div class="big" style="color:${P?'var(--ok)':'var(--bad)'}">${P}<span class="mut" style="font-size:24px"> / ${N}</span></div>
       <div class="mut" style="font-weight:700;margin-top:4px">נמצאים ${live?'עכשיו':'באותו רגע'}${gone.some(g=>g.e.r==='sector')?' · '+gone.filter(g=>g.e.r==='sector').length+' בגזרה':''}</div></div>
@@ -291,6 +296,7 @@ function viewNow(){
         <button class="btn sm ghost" data-act="edit" data-id="${e.id}" aria-label="עריכה">✎</button></div>`).join('')||'<p class="mut">כולם במקום 🎉</p>'}</div>
     </section>
   </div>
+  ${live?lowCard():''}
   <section class="card">
     <div class="hd"><h2>שינויים ב־36 השעות הקרובות</h2></div>
     ${trans.length?`<div class="list">${trans.map(g=>`<div class="li"><b style="min-width:92px">${fmtDT(g.t,Date.now())}</b>
@@ -340,7 +346,7 @@ function viewDay(){
   </div>
   <div class="tl" id="tl"><div class="tl-in">
     <div class="tl-r tl-h"><div class="nm" style="color:var(--mut);font-weight:600">שעה</div><div class="hrs">${hrs}</div></div>
-    <div class="tl-r tl-c"><div class="nm">נמצאים</div><div class="hrs">${cnt.map(n=>`<span style="${n===0?'background:var(--badbg);color:var(--bad)':`background:rgba(21,128,61,${(.08+.3*n/Math.max(N,1)).toFixed(2)})`}" title="${n} מתוך ${N} נמצאים כל השעה">${n}</span>`).join('')}</div></div>
+    <div class="tl-r tl-c"><div class="nm">נמצאים</div><div class="hrs">${cnt.map(n=>`<span style="${(n===0||n<(DB.minForce||0))?'background:var(--badbg);color:var(--bad)':`background:rgba(21,128,61,${(.08+.3*n/Math.max(N,1)).toFixed(2)})`}" title="${n} מתוך ${N} נמצאים כל השעה">${n}</span>`).join('')}</div></div>
     ${act().map(s=>{
       const bars=overlaps(s.id,d0,d1).sort((a,b)=>a.start-b.start).map(e=>{
         const a=Math.max(e.start,d0),b=Math.min(endOf(e),d1);
@@ -409,7 +415,7 @@ function viewDays(){
   </div>
   <div class="dg"><table class="d"><thead><tr><th class="nm">חייל</th>${days.map(d=>{const dt=new Date(d);return `<th class="${d===t0?'today':''}${dt.getDay()===6?' sat':''}">${WDS[dt.getDay()]}<br>${dm(d)}</th>`}).join('')}</tr></thead>
   <tbody>${rows}
-  <tr class="sum"><td class="nm">נמצאים כל היום</td>${sums.map(s=>`<td class="${s.full===0?'zero':''}">${s.full}${s.part?`<small>+${s.part} חלקי</small>`:''}</td>`).join('')}</tr></tbody></table></div>
+  <tr class="sum"><td class="nm">נמצאים כל היום</td>${sums.map(s=>`<td class="${(s.full===0||s.full<(DB.minForce||0))?'zero':''}">${s.full}${s.part?`<small>+${s.part} חלקי</small>`:''}</td>`).join('')}</tr></tbody></table></div>
   <div class="legend" style="margin-top:12px">${RKEYS.map(k=>`<span><i class="dot" style="background:${REASONS[k].c}"></i> ${REASONS[k].n}</span>`).join('')}</div>
   <p class="small mut">תא ריק = במקום כל היום. תא חלקי מציג את טווח השעות (למשל 08–14) שבהן החייל לא נמצא.</p>`;
 }
@@ -490,6 +496,10 @@ function statRange(){
   if(r==='all')return [first,last];
   if(r==='w')return [now-7*864e5,now];
   if(r==='m')return [now-30*864e5,now];
+  if(r==='tw'){const a=weekStart(now);return [a,addDays(a,7)]}
+  if(r==='lw'){const a=addDays(weekStart(now),-7);return [a,addDays(a,7)]}
+  if(r==='tm'){const d=new Date(now);return [new Date(d.getFullYear(),d.getMonth(),1).getTime(),new Date(d.getFullYear(),d.getMonth()+1,1).getTime()]}
+  if(r==='lm'){const d=new Date(now);return [new Date(d.getFullYear(),d.getMonth()-1,1).getTime(),new Date(d.getFullYear(),d.getMonth(),1).getTime()]}
   const a=S.stat.a??first,b=S.stat.b??last;return [a,b];
 }
 function computeStats(a,b){
@@ -523,10 +533,11 @@ function viewStats(){
   return `
   <div class="card">
     <div class="row">
-      <select id="stRange">${[['sofar','מתחילת הסבב ועד עכשיו'],['all','כל הסבב'],['w','7 ימים אחרונים'],['m','30 ימים אחרונים'],['c','טווח מותאם']].map(([k,l])=>`<option value="${k}"${R===k?' selected':''}>${l}</option>`).join('')}</select>
+      <select id="stRange">${[['sofar','מתחילת הסבב ועד עכשיו'],['all','כל הסבב'],['w','7 ימים אחרונים'],['m','30 ימים אחרונים'],['tw','השבוע (א׳–ש׳)'],['lw','שבוע שעבר'],['tm','החודש'],['lm','חודש שעבר'],['c','טווח מותאם']].map(([k,l])=>`<option value="${k}"${R===k?' selected':''}>${l}</option>`).join('')}</select>
       ${R==='c'?`<input type="date" id="stA" value="${ymd(a)}"> <span>עד</span> <input type="date" id="stB" value="${ymd(b)}">`:''}
       <select id="stSort"><option value="name"${S.stat.sort==='name'?' selected':''}>מיון: לפי שם</option><option value="low"${S.stat.sort==='low'?' selected':''}>מיון: הכי פחות נוכחים</option><option value="high"${S.stat.sort==='high'?' selected':''}>מיון: הכי נוכחים</option></select>
-      <span class="small mut">${dm(a)} – ${dm(b)}</span>
+      <span class="small mut">${dm(a)} – ${dm(b-1)}</span>
+      <button class="btn sm" data-act="exp-stats">⬇ דוח (CSV)</button><button class="btn sm" data-act="exp-days">⬇ טבלת ימים (CSV)</button>
     </div>
     <div class="kpi" style="margin-top:12px">
       <div><span class="mut small">נוכחות כללית של המחלקה</span><b>${pct(st.totPresent,st.totAll)}%</b></div>
@@ -568,6 +579,11 @@ function viewSet(){
     <div class="sol"><input type="text" id="newSol" placeholder="שם חייל חדש"><button class="btn sm pri" data-act="add-sol">הוספה</button></div>
   </section>
   <section class="card">
+    <div class="hd"><h2>כוח מינימלי</h2></div>
+    <label>מינימום חיילים שצריכים להיות במוצב <input type="number" id="minF" min="0" max="${act().length}" value="${DB.minForce||0}" style="width:80px"></label>
+    <p class="small mut">מתחת לסף הזה השעה מסומנת באדום בציר השעות ובימים הקרובים, ובמסך "עכשיו" מופיעה התראה על החוסר בשבוע הקרוב. 0 = כבוי.</p>
+  </section>
+  <section class="card">
     <div class="hd"><h2>תקופת הסבב</h2></div>
     <div class="two"><div><label class="f">תחילת סבב</label><input type="date" id="rotA" value="${DB.rotStart?ymd(DB.rotStart):''}"></div>
     <div><label class="f">סוף סבב</label><input type="date" id="rotB" value="${DB.rotEnd?ymd(DB.rotEnd-864e5):''}"></div></div>
@@ -604,8 +620,8 @@ function openEvent(o={}){
     <div class="chips" id="evK"><button class="chip" aria-pressed="${kind==='home'}" data-k="home">יצא הביתה</button><button class="chip" aria-pressed="${kind==='sector'}" data-k="sector">יצא בגזרה</button></div>
     <div id="evSec"${kind==='sector'?'':' hidden'}>
       <label class="f">לאן? (באזור)</label>
-      <input type="text" id="evP" style="width:100%" value="${esc(kind==='sector'&&ed?ed.note:(o.place||''))}" placeholder="למשל: מד״ס">
-      <div class="chips" style="margin-top:8px"><button class="chip" data-place="מד״ס">מד״ס</button></div>
+      <input type="text" id="evP" style="width:100%" value="${esc(kind==='sector'&&ed?ed.note:(o.place||''))}" placeholder="לאן? בחרו למעלה או כתבו מקום אחר">
+      <div class="chips" style="margin-top:8px"><button class="chip" data-place="מד״ס">מד״ס</button><button class="chip" data-place="סיור">סיור</button><button class="chip" data-place="">אחר…</button></div>
     </div>
     <div id="evHome"${kind==='sector'?' hidden':''}>
     <label class="f">סיבה</label>
@@ -672,6 +688,91 @@ function quickEnd(k){
   if(k==='eod')b=addDays(sod(a),1);
   if(k==='d1')b=a+24*H;
   $('#evO').checked=false;$('#evB').disabled=false;$('#evB').value=toInput(b);
+}
+
+/* ========= כוח מינימלי / סיכומים / דוחות ========= */
+const weekStart=t=>addDays(sod(t),-new Date(t).getDay());
+function lowWindows(a,b,mn){
+  const pts=new Set([a,b]);
+  for(const s of act())for(const e of by()[s.id]||[]){if(e.start>a&&e.start<b)pts.add(e.start);if(e.end!=null&&e.end>a&&e.end<b)pts.add(e.end)}
+  const P=[...pts].sort((x,y)=>x-y),out=[];let cur=null;
+  for(let i=0;i<P.length-1;i++){
+    const c=presentCount((P[i]+P[i+1])/2);
+    if(c<mn){if(cur&&cur.end===P[i]){cur.end=P[i+1];cur.min=Math.min(cur.min,c)}else{cur={start:P[i],end:P[i+1],min:c};out.push(cur)}}
+  }
+  return out;
+}
+function lowCard(){
+  const mn=DB.minForce||0;if(!mn)return '';
+  const lim=Date.now()+7*864e5,w=lowWindows(Date.now(),lim,mn);
+  return `<section class="card"><div class="hd"><h2>חוסר בכוח ב־7 הימים הקרובים</h2><span class="cnt">${w.length}</span></div>
+    ${w.length?`<div class="list">${w.slice(0,12).map(x=>`<div class="li" data-act="goday" data-d="${sod(x.start)}" style="cursor:pointer"><div style="flex:1"><b>${fmtDT(x.start)}</b> עד <b>${x.end>=lim?'סוף השבוע':fmtDT(x.end)}</b></div><span class="pill" style="background:var(--badbg);color:var(--bad)">מינימום ${x.min} נמצאים</span></div>`).join('')}</div>`:`<p class="mut">אין. תמיד לפחות ${mn} נמצאים.</p>`}</section>`;
+}
+function hourCounts(d0){const d1=addDays(d0,1),len=d1-d0,r=[];for(let h=0;h<24;h++){const a=d0+h*len/24,b=d0+(h+1)*len/24;let n=0;for(const s of act())if(!overlaps(s.id,a,b).length)n++;r.push(n)}return r}
+function hourRanges(f){const out=[];let i=0;while(i<24){if(!f[i]){i++;continue}let j=i;while(j<24&&f[j])j++;out.push(p2(i)+':00–'+(j===24?'24:00':p2(j)+':00'));i=j}return out}
+const evLabel=e=>rname(e)+(e.note&&e.note!==rname(e)?' ('+e.note+')':'');
+function dailyText(d0){
+  const d1=addDays(d0,1),now=Date.now(),mn=DB.minForce||0,N=act().length,L=[];
+  L.push(`סיכום יומי — יום ${WD[new Date(d0).getDay()]} ${dm(d0)}`);
+  if(now>=d0&&now<d1)L.push(`כרגע נמצאים ${presentCount(now)} מתוך ${N}`);
+  const cnt=hourCounts(d0),lo=Math.min(...cnt),hi=Math.max(...cnt);
+  L.push(lo===hi?`נמצאים כל היום: ${lo} מתוך ${N}`:`נמצאים ביום: בין ${lo} ל־${hi} מתוך ${N} (הכי מעט ${lo}, בשעות ${hourRanges(cnt.map(c=>c===lo)).join(', ')})`);
+  if(mn&&lo<mn)L.push(`⚠ מתחת למינימום (${mn}) בשעות: ${hourRanges(cnt.map(c=>c<mn)).join(', ')}`);
+  const out=[],back=[],all=[];
+  for(const s of act()){
+    for(const e of by()[s.id]||[]){
+      if(e.start>=d0&&e.start<d1&&!(e.start===d0&&(e.end==null||e.end>=d1)))out.push({s,e});
+      if(e.end!=null&&e.end>d0&&e.end<d1)back.push({s,e});
+    }
+    const di=dayInfo(s.id,d0);
+    if(di.abs===24){const f=di.segs.find(Boolean);all.push(`${s.name} (${rname(f)}${f.note&&f.note!==rname(f)?': '+f.note:''})`)}
+  }
+  out.sort((x,y)=>x.e.start-y.e.start);back.sort((x,y)=>x.e.end-y.e.end);
+  if(out.length)L.push('','יוצאים:',...out.map(({s,e})=>`• ${s.name} — ${hm(e.start)}, ${evLabel(e)}${e.end==null?', ללא שעת חזרה':e.end>=d1?', חוזר '+fmtDT(e.end,d0):' עד '+hm(e.end)}`));
+  if(back.length)L.push('','חוזרים:',...back.map(({s,e})=>`• ${s.name} — ${hm(e.end)} (${evLabel(e)})`));
+  if(all.length)L.push('','לא נמצאים כל היום:',...all.map(x=>'• '+x));
+  return L.join('\n');
+}
+function weeklyText(w0){
+  const mn=DB.minForce||0,N=act().length,L=[`סיכום שבועי — ${dm(w0)} עד ${dm(addDays(w0,6))}`,`כוח במחלקה: ${N}`,''];
+  let worst=null;
+  for(let i=0;i<7;i++){
+    const d=addDays(w0,i),full=[],part=[],gone=[];
+    for(const s of act()){const di=dayInfo(s.id,d);if(!di.abs)full.push(s);else if(di.abs===24)gone.push({s,di});else part.push({s,di})}
+    L.push(`${WDS[new Date(d).getDay()]} ${dm(d)} — ${full.length} נמצאים כל היום${part.length?', '+part.length+' חלקית':''}${gone.length?', '+gone.length+' לא נמצאים':''}${mn&&full.length<mn?' ⚠':''}`);
+    if(gone.length&&gone.length<=8)L.push('   לא נמצאים: '+gone.map(g=>g.s.name).join(', '));
+    if(part.length&&part.length<=8)L.push('   חלקית: '+part.map(({s,di})=>{const k=di.segs.map((e,j)=>e?j:-1).filter(j=>j>=0);return `${s.name} (${p2(k[0])}–${p2(k[k.length-1]+1)})`}).join(', '));
+    if(!worst||full.length<worst.n)worst={n:full.length,d};
+  }
+  L.push('',`היום עם הכי פחות כוח מלא: ${WDS[new Date(worst.d).getDay()]} ${dm(worst.d)} (${worst.n})`);
+  if(mn){const lw=lowWindows(w0,addDays(w0,7),mn);L.push(lw.length?`⚠ מתחת למינימום (${mn}) ב־${lw.length} טווחי זמן, הנמוך ביותר: ${Math.min(...lw.map(x=>x.min))} נמצאים`:`תמיד לפחות ${mn} נמצאים`)}
+  return L.join('\n');
+}
+function viewSum(){
+  const d=S.sumDay??today0,w=S.sumWeek??weekStart(today0);
+  const card=(title,k,ctrl,txt)=>`<section class="card"><div class="hd"><h2>${title}</h2></div>${ctrl}<pre class="txt">${esc(txt)}</pre>
+    <div class="row"><button class="btn pri" data-act="copy-sum" data-k="${k}">העתקה</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">שליחה בוואטסאפ</a></div></section>`;
+  return card('סיכום יומי','d',`<div class="nav" style="margin:0"><button class="btn sm" data-act="sum-go" data-k="d" data-d="1" aria-label="יום הבא">›</button><button class="btn sm" data-act="sum-go" data-k="d" data-d="-1" aria-label="יום קודם">‹</button><b>יום ${WD[new Date(d).getDay()]} ${dm(d)}</b><input type="date" id="sumD" value="${ymd(d)}"></div>`,dailyText(d))
+   +card('סיכום שבועי','w',`<div class="nav" style="margin:0"><button class="btn sm" data-act="sum-go" data-k="w" data-d="1" aria-label="שבוע הבא">›</button><button class="btn sm" data-act="sum-go" data-k="w" data-d="-1" aria-label="שבוע קודם">‹</button><b>${dm(w)} – ${dm(addDays(w,6))}</b><input type="date" id="sumW" value="${ymd(w)}"></div>`,weeklyText(w));
+}
+const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+async function saveFile(name,data){
+  const dl=await window.claude?.use?.('downloads');
+  if(dl){try{await dl.save({filename:name,data})}catch(e){if(!e||e.code!=='declined')toast('הייצוא נכשל')}return}
+  if(typeof download==='function')download(name,'text/csv;charset=utf-8',data);else toast('הייצוא לא זמין כאן');
+}
+function exportStats(){
+  const [a,b]=statRange(),st=computeStats(a,b),h=ms=>Math.round(ms/H*10)/10;
+  const rows=[['חייל','נוכחות %','שעות נוכח','שעות לא נוכח',...RKEYS.map(k=>REASONS[k].n+' (שעות)'),'מספר היעדרויות']];
+  for(const {s,r,present,n,all} of st.per)rows.push([s.name,Math.round(present/all*100),h(present),h(all-present),...RKEYS.map(k=>h(r[k])),n]);
+  rows.push(['סה״כ מחלקה',st.totAll?Math.round(st.totPresent/st.totAll*100):0,h(st.totPresent),h(st.totAll-st.totPresent),...RKEYS.map(k=>h(st.tot[k])),'']);
+  saveFile(`attendance-report-${ymd(a)}_${ymd(b-1)}.csv`,'﻿'+rows.map(r=>r.map(csvq).join(',')).join('\n'));
+}
+function exportDays(){
+  const [a,b]=statRange(),days=[];for(let d=sod(a);d<b&&days.length<130;d=addDays(d,1))days.push(d);
+  const rows=[['חייל',...days.map(d=>WDS[new Date(d).getDay()]+' '+dm(d))]];
+  for(const s of act())rows.push([s.name,...days.map(d=>{const di=dayInfo(s.id,d);if(!di.abs)return '';const f=di.segs.find(Boolean);const lab=f.note||rname(f);if(di.abs===24)return lab;const k=di.segs.map((e,j)=>e?j:-1).filter(j=>j>=0);return `${lab} ${p2(k[0])}-${p2(k[k.length-1]+1)}`})]);
+  saveFile(`attendance-days-${ymd(days[0])}_${ymd(days[days.length-1])}.csv`,'﻿'+rows.map(r=>r.map(csvq).join(',')).join('\n'));
 }
 
 /* ========= ייבוא CSV ========= */
@@ -743,7 +844,7 @@ function importSheet(text){
     const r=classify(cur.label);
     return {id:uid(),sid,start:cur.start,end:cur.end,r,note:/^(יציאה|לא מגיע)$/.test(cur.label)?'':cur.label,tent:cur.tent};
   });
-  DB={v:1,soldiers,events:evs,rotStart:dates[cols[0]],rotEnd:addDays(dates[cols[cols.length-1]],1)};
+  DB={v:1,minForce:DB.minForce||0,soldiers,events:evs,rotStart:dates[cols[0]],rotEnd:addDays(dates[cols[cols.length-1]],1)};
   save();
   S.from=sod(Date.now());S.day=sod(Date.now());
   return {n:soldiers.length,e:evs.length};
@@ -769,7 +870,7 @@ function demo(){
   add(10,4,0,48,'leave','');
   add(11,5,8,18,'medical','',{tent:true});
   for(const s of soldiers)add(soldiers.indexOf(s),6,15,19,'duty','אירוע פלוגתי');
-  DB={v:1,soldiers,events,rotStart:addDays(t0,-7),rotEnd:addDays(t0,60)};
+  DB={v:1,minForce:DB.minForce||0,soldiers,events,rotStart:addDays(t0,-7),rotEnd:addDays(t0,60)};
   save();
 }
 
@@ -801,7 +902,7 @@ document.addEventListener('click',async ev=>{
     if(!c)return;
     if(c.dataset.q){quickEnd(c.dataset.q);return}
     if(c.dataset.k){setKind(c.dataset.k);return}
-    if(c.dataset.place!=null&&!c.dataset.ev){$('#evP').value=c.dataset.place;return}
+    if(c.dataset.place!=null&&!c.dataset.ev){const pi=$('#evP');pi.value=c.dataset.place;if(!c.dataset.place)pi.focus();return}
     if(c.closest('#evS')&&c.dataset.sid){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');return}
     const k=c.dataset.ev;
     if(k==='all')document.querySelectorAll('#evS .chip').forEach(x=>x.setAttribute('aria-pressed','true'));
@@ -845,6 +946,10 @@ document.addEventListener('click',async ev=>{
     case 'plan-len':S.plan.b=S.plan.a+ +a.dataset.h*H;render();break;
     case 'plan-night':{const x=new Date(S.plan.a);x.setHours(22,0,0,0);S.plan.a=x.getTime();S.plan.b=addDays(x.getTime(),1)+0;const y=new Date(S.plan.b);y.setHours(7,0,0,0);S.plan.b=y.getTime();render();break}
     case 'plan-pick':S.plan.a=+a.dataset.a;S.plan.b=+a.dataset.b;render();window.scrollTo(0,0);break;
+    case 'sum-go':{const k=a.dataset.k,n=+a.dataset.d;if(k==='d')S.sumDay=addDays(S.sumDay??today0,n);else S.sumWeek=addDays(S.sumWeek??weekStart(today0),n*7);render();break}
+    case 'copy-sum':{const txt=a.dataset.k==='d'?dailyText(S.sumDay??today0):weeklyText(S.sumWeek??weekStart(today0));toast(await copyText(txt)?'הסיכום הועתק':'לא הצלחתי להעתיק');break}
+    case 'exp-stats':exportStats();break;
+    case 'exp-days':exportDays();break;
     case 'copy-summary':toast(await copyText(summary())?'הסיכום הועתק — אפשר להדביק בוואטסאפ':'לא הצלחתי להעתיק');break;
     case 'demo':if(!DB.soldiers.length||confirm('זה יחליף את כל הנתונים הקיימים. להמשיך?')){demo();S.tab='now';render()}break;
     case 'wipe':if(confirm('למחוק את כל החיילים וההיעדרויות? אי אפשר לבטל.')){DB={v:1,soldiers:[],events:[],rotStart:null,rotEnd:null};save();render()}break;
@@ -873,6 +978,9 @@ document.addEventListener('change',ev=>{
   else if(t.id==='stRange'){S.stat.range=t.value;render()}
   else if(t.id==='stSort'){S.stat.sort=t.value;render()}
   else if(t.id==='stA'||t.id==='stB'){const a=$('#stA').value,b=$('#stB').value;if(a)S.stat.a=new Date(a+'T00:00').getTime();if(b)S.stat.b=addDays(new Date(b+'T00:00').getTime(),1);render()}
+  else if(t.id==='minF'){DB.minForce=Math.max(0,+t.value||0);save();}
+  else if(t.id==='sumD'&&t.value){S.sumDay=new Date(t.value+'T00:00').getTime();render()}
+  else if(t.id==='sumW'&&t.value){S.sumWeek=weekStart(new Date(t.value+'T00:00').getTime());render()}
   else if(t.id==='rotA'){DB.rotStart=t.value?new Date(t.value+'T00:00').getTime():null;save()}
   else if(t.id==='rotB'){DB.rotEnd=t.value?addDays(new Date(t.value+'T00:00').getTime(),1):null;save()}
   else if(t.dataset.actCh==='rename'){const s=DB.soldiers.find(x=>x.id===t.dataset.sid);if(s&&t.value.trim()){s.name=t.value.trim();save()}}

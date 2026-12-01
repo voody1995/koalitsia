@@ -189,6 +189,7 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 /* ========= סיבות ========= */
 const REASONS={
   leave:{n:'יציאה',c:'#3b82f6'},
+  mads:{n:'מד״ס',c:'#0891b2'},
   out:{n:'לא בסבב',c:'#94a3b8'},
   event:{n:'חתונה / אירוע',c:'#ec4899'},
   medical:{n:'רפואי',c:'#ef4444'},
@@ -270,7 +271,7 @@ function viewNow(){
   <div class="grid2" style="margin-top:12px">
     <section class="card">
       <div class="hd"><h2>נמצאים</h2><span class="cnt">${P}</span></div>
-      <div class="list">${here.map(({s})=>`<div class="li"><span class="dot" style="background:var(--ok)"></span><span class="nm">${esc(s.name)}</span><span class="sp" style="flex:1"></span>${nextAbs(s.id,t)}${live?`<button class="btn sm" data-act="exit" data-sid="${s.id}">יצא</button>`:''}</div>`).join('')||'<p class="mut">אף אחד לא נמצא</p>'}</div>
+      <div class="list">${here.map(({s})=>`<div class="li"><span class="dot" style="background:var(--ok)"></span><span class="nm">${esc(s.name)}</span><span class="sp" style="flex:1"></span>${nextAbs(s.id,t)}${live?`<button class="btn sm" data-act="mads" data-sid="${s.id}" title="יצא למד״ס, רישום מיידי">מד״ס</button><button class="btn sm" data-act="exit" data-sid="${s.id}">יצא</button>`:''}</div>`).join('')||'<p class="mut">אף אחד לא נמצא</p>'}</div>
     </section>
     <section class="card">
       <div class="hd"><h2>לא נמצאים</h2><span class="cnt">${gone.length}</span></div>
@@ -665,6 +666,7 @@ function classify(label){
   const l=label;
   let r='other';
   if(/^יציאה$|^בית$/.test(l))r='leave';
+  else if(/מד"?ס|מד״ס/.test(l))r='mads';
   else if(/לא מגיע/.test(l))r='out';
   else if(/חתונה|בת מצווה|אירוע|ברית|שמחה|לוויה/.test(l))r='event';
   else if(/רופא|רפוא|בדיקה|טיפול|מרפאה|חולה/.test(l))r='medical';
@@ -786,6 +788,7 @@ document.addEventListener('click',async ev=>{
     case 'tab':S.tab=a.dataset.v;render();window.scrollTo(0,0);break;
     case 'add':openEvent({start:floorMin(Date.now()),open:true});break;
     case 'add-all':openEvent({sids:DB.soldiers.map(s=>s.id),start:floorMin(Date.now()),open:false,end:floorMin(Date.now())+4*H});break;
+    case 'mads':{const ne={id:uid(),sid:a.dataset.sid,start:floorMin(Date.now()),end:null,r:'mads',note:'',tent:false};DB.events.push(ne);save();render();toast(sname(ne.sid)+' יצא למד״ס · '+hm(ne.start));break}
     case 'exit':openEvent({sids:[a.dataset.sid],start:floorMin(Date.now()),open:true});break;
     case 'edit':ev.stopPropagation();openEvent({id:a.dataset.id});break;
     case 'back':{const e=DB.events.find(x=>x.id===a.dataset.id);e.end=Math.max(floorMin(Date.now()),e.start+60000);save();render();toast(sname(e.sid)+' חזר — '+hm(e.end));break}

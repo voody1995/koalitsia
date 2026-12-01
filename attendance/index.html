@@ -136,6 +136,13 @@ table.s th{font-size:12px;color:var(--mut);border-top:0}
 .toast{position:fixed;bottom:84px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#16213a;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;font-weight:700}
 .sol{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .sol input{flex:1}
+[hidden]{display:none!important}
+[data-act=req]{cursor:pointer}
+.nm[data-act=req]:hover,b[data-act=req]:hover{text-decoration:underline}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.big2{display:flex;flex-direction:column;gap:4px;padding:20px 10px;font-size:18px;text-align:center}
+.big2 span{font-size:12px;color:var(--mut);font-weight:600}
+.sol.paused input{opacity:.55}
 @media print{.top,.fab,.nav .btn{display:none}}
 </style>
 </head>
@@ -189,7 +196,7 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 /* ========= סיבות ========= */
 const REASONS={
   leave:{n:'יציאה',c:'#3b82f6'},
-  mads:{n:'מד״ס',c:'#0891b2'},
+  sector:{n:'בגזרה',c:'#0891b2'},
   out:{n:'לא בסבב',c:'#94a3b8'},
   event:{n:'חתונה / אירוע',c:'#ec4899'},
   medical:{n:'רפואי',c:'#ef4444'},
@@ -214,10 +221,11 @@ let _idx=null;
 function save(){_idx=null;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('לא ניתן לשמור בדפדפן הזה')}}
 function by(){if(_idx)return _idx;_idx={};for(const e of DB.events)(_idx[e.sid]||(_idx[e.sid]=[])).push(e);return _idx}
 const endOf=e=>e.end==null?Infinity:e.end;
+const act=()=>DB.soldiers.filter(s=>!s.paused);
 const sname=id=>(DB.soldiers.find(s=>s.id===id)||{}).name||'?';
 function active(sid,t){let b=null;for(const e of by()[sid]||[])if(e.start<=t&&t<endOf(e)&&(!b||e.start>=b.start))b=e;return b}
 function overlaps(sid,a,b){return (by()[sid]||[]).filter(e=>e.start<b&&endOf(e)>a)}
-function presentCount(t){let n=0;for(const s of DB.soldiers)if(!active(s.id,t))n++;return n}
+function presentCount(t){let n=0;for(const s of act())if(!active(s.id,t))n++;return n}
 
 /* ========= מצב תצוגה ========= */
 const today0=sod(Date.now());
@@ -250,15 +258,15 @@ function viewNow(){
   const t=S.at??Date.now();
   const live=S.at==null;
   const here=[],gone=[];
-  for(const s of DB.soldiers){const e=active(s.id,t);(e?gone:here).push({s,e})}
+  for(const s of act()){const e=active(s.id,t);(e?gone:here).push({s,e})}
   gone.sort((a,b)=>endOf(a.e)-endOf(b.e));
-  const N=DB.soldiers.length,P=here.length;
+  const N=act().length,P=here.length;
   const trans=upcoming(t,36*H);
   return `
   ${live?'':`<div class="banner">מציג את המצב ב־${fmtDT(t)} · <button class="btn sm" data-act="at-now">חזרה לעכשיו</button></div>`}
   <div class="card hero">
     <div><div class="big" style="color:${P?'var(--ok)':'var(--bad)'}">${P}<span class="mut" style="font-size:24px"> / ${N}</span></div>
-      <div class="mut" style="font-weight:700;margin-top:4px">נמצאים ${live?'עכשיו':'באותו רגע'}</div></div>
+      <div class="mut" style="font-weight:700;margin-top:4px">נמצאים ${live?'עכשיו':'באותו רגע'}${gone.some(g=>g.e.r==='sector')?' · '+gone.filter(g=>g.e.r==='sector').length+' בגזרה':''}</div></div>
     <div>
       <div class="meter"><i style="width:${N?P/N*100:0}%"></i></div>
       <div class="row small mut" style="margin-top:10px">
@@ -271,13 +279,13 @@ function viewNow(){
   <div class="grid2" style="margin-top:12px">
     <section class="card">
       <div class="hd"><h2>נמצאים</h2><span class="cnt">${P}</span></div>
-      <div class="list">${here.map(({s})=>`<div class="li"><span class="dot" style="background:var(--ok)"></span><span class="nm">${esc(s.name)}</span><span class="sp" style="flex:1"></span>${nextAbs(s.id,t)}${live?`<button class="btn sm" data-act="mads" data-sid="${s.id}" title="יצא למד״ס, רישום מיידי">מד״ס</button><button class="btn sm" data-act="exit" data-sid="${s.id}">יצא</button>`:''}</div>`).join('')||'<p class="mut">אף אחד לא נמצא</p>'}</div>
+      <div class="list">${here.map(({s})=>`<div class="li"><span class="dot" style="background:var(--ok)"></span><span class="nm" data-act="req" data-sid="${s.id}">${esc(s.name)}</span><span class="sp" style="flex:1"></span>${nextAbs(s.id,t)}${live?`<button class="btn sm" data-act="exit" data-sid="${s.id}">יצא</button>`:''}</div>`).join('')||'<p class="mut">אף אחד לא נמצא</p>'}</div>
     </section>
     <section class="card">
       <div class="hd"><h2>לא נמצאים</h2><span class="cnt">${gone.length}</span></div>
       <div class="list">${gone.map(({s,e})=>`<div class="li">
         <span class="badge" style="background:${rcol(e)}">${esc(rname(e))}</span>
-        <div style="flex:1;min-width:0"><div class="nm">${esc(s.name)}${e.tent?' <span class="mut">?</span>':''}</div>
+        <div style="flex:1;min-width:0"><div class="nm" data-act="req" data-sid="${s.id}">${esc(s.name)}${e.tent?' <span class="mut">?</span>':''}</div>
         <div class="meta">${e.note?esc(e.note)+' · ':''}מ־${fmtDT(e.start,t)} · ${e.end==null?'<b>ללא שעת חזרה</b>':'חוזר '+fmtDT(e.end,t)}</div></div>
         ${live?(e.end==null||e.end>t?`<button class="btn sm" data-act="back" data-id="${e.id}">חזר</button>`:''):''}
         <button class="btn sm ghost" data-act="edit" data-id="${e.id}" aria-label="עריכה">✎</button></div>`).join('')||'<p class="mut">כולם במקום 🎉</p>'}</div>
@@ -297,7 +305,7 @@ function nextAbs(sid,t){
 }
 function upcoming(from,span){
   const to=from+span,map=new Map();
-  for(const s of DB.soldiers){
+  for(const s of act()){
     const es=by()[s.id]||[];
     const pts=new Set();
     for(const e of es){if(e.start>from&&e.start<=to)pts.add(e.start);if(e.end!=null&&e.end>from&&e.end<=to)pts.add(e.end)}
@@ -316,8 +324,8 @@ function viewDay(){
   const d0=S.day,d1=addDays(d0,1),len=d1-d0;
   const isToday=d0===sod(Date.now());
   const cnt=[];
-  for(let h=0;h<24;h++){const a=d0+h*len/24,b=d0+(h+1)*len/24;let n=0;for(const s of DB.soldiers)if(!overlaps(s.id,a,b).length)n++;cnt.push(n)}
-  const N=DB.soldiers.length;
+  for(let h=0;h<24;h++){const a=d0+h*len/24,b=d0+(h+1)*len/24;let n=0;for(const s of act())if(!overlaps(s.id,a,b).length)n++;cnt.push(n)}
+  const N=act().length;
   const hrs=Array.from({length:24},(_,h)=>`<span>${p2(h)}</span>`).join('');
   const nowPos=(Date.now()-d0)/len*100;
   return `
@@ -333,13 +341,13 @@ function viewDay(){
   <div class="tl" id="tl"><div class="tl-in">
     <div class="tl-r tl-h"><div class="nm" style="color:var(--mut);font-weight:600">שעה</div><div class="hrs">${hrs}</div></div>
     <div class="tl-r tl-c"><div class="nm">נמצאים</div><div class="hrs">${cnt.map(n=>`<span style="${n===0?'background:var(--badbg);color:var(--bad)':`background:rgba(21,128,61,${(.08+.3*n/Math.max(N,1)).toFixed(2)})`}" title="${n} מתוך ${N} נמצאים כל השעה">${n}</span>`).join('')}</div></div>
-    ${DB.soldiers.map(s=>{
+    ${act().map(s=>{
       const bars=overlaps(s.id,d0,d1).sort((a,b)=>a.start-b.start).map(e=>{
         const a=Math.max(e.start,d0),b=Math.min(endOf(e),d1);
         const l=(a-d0)/len*100,w=(b-a)/len*100;
         return `<div class="bar${e.tent?' tent':''}${e.end==null?' open':''}" data-act="edit" data-id="${e.id}" style="inset-inline-start:${l}%;width:${w}%;background:${rcol(e)}" title="${esc(sname(e.sid))} · ${esc(rname(e))}${e.note?' · '+esc(e.note):''}\n${fmtDT(e.start)} ← ${e.end==null?'ללא שעת חזרה':fmtDT(e.end)}">${esc(e.note||rname(e))}${e.tent?' ?':''}</div>`;
       }).join('');
-      return `<div class="tl-r"><div class="nm" title="${esc(s.name)}">${esc(s.name)}</div><div class="trk${isToday?' now-day':''}" style="--nowpos:${nowPos}%" data-trk="${s.id}">${bars}</div></div>`;
+      return `<div class="tl-r"><div class="nm" data-act="req" data-sid="${s.id}" title="${esc(s.name)}">${esc(s.name)}</div><div class="trk${isToday?' now-day':''}" style="--nowpos:${nowPos}%" data-trk="${s.id}">${bars}</div></div>`;
     }).join('')}
   </div></div>
   <div class="legend" style="margin-top:12px">${RKEYS.map(k=>`<span><i class="dot" style="background:${REASONS[k].c}"></i> ${REASONS[k].n}</span>`).join('')}<span>▨ לא סופי</span></div>`;
@@ -385,7 +393,7 @@ function viewDays(){
   const days=Array.from({length:S.span},(_,i)=>addDays(S.from,i));
   const t0=sod(Date.now());
   const sums=days.map(()=>({full:0,part:0}));
-  const rows=DB.soldiers.map(s=>`<tr><td class="nm">${esc(s.name)}</td>${days.map((d,i)=>{
+  const rows=act().map(s=>`<tr><td class="nm" data-act="req" data-sid="${s.id}">${esc(s.name)}</td>${days.map((d,i)=>{
     const c=cellHTML(s.id,d);
     if(c.full)sums[i].full++;else if(!c.absAll)sums[i].part++;
     return `<td class="c${d===t0?' today':''}" data-act="goday" data-d="${d}">${c.html}</td>`}).join('')}</tr>`).join('');
@@ -414,7 +422,7 @@ function viewPlan(){
   planDefaults();
   const {a,b,n,h,days}=S.plan;
   const free=[],part=[],no=[];
-  for(const s of DB.soldiers){
+  for(const s of act()){
     const ev=overlaps(s.id,a,b).sort((x,y)=>x.start-y.start);
     if(!ev.length)free.push(s);
     else if(ev.some(e=>e.start<=a&&endOf(e)>=b))no.push({s,ev});
@@ -442,7 +450,7 @@ function viewPlan(){
     <div class="hd"><h2>מתי אפשר לתכנן משימה?</h2></div>
     <p class="small mut" style="margin:0 0 6px">מחפש זמנים שבהם יש מספיק חיילים שנמצאים <b>לאורך כל</b> המשימה.</p>
     <div class="row">
-      <label>דרושים <input type="number" id="pn" min="1" max="${DB.soldiers.length}" value="${n}" style="width:70px"> חיילים</label>
+      <label>דרושים <input type="number" id="pn" min="1" max="${act().length}" value="${n}" style="width:70px"> חיילים</label>
       <label>למשך <input type="number" id="ph" min="0.5" step="0.5" value="${h}" style="width:70px"> שעות</label>
       <label>בטווח <input type="number" id="pd" min="1" max="60" value="${days}" style="width:70px"> ימים קדימה</label>
     </div>
@@ -463,7 +471,7 @@ function slots(a,b,N,hours){
   const P=[...pts].sort((x,y)=>x-y),out=[];let cur=null;
   for(let i=0;i<P.length-1;i++){
     const m=(P[i]+P[i+1])/2;let c=0;
-    for(const s of DB.soldiers)if(!overlaps(s.id,m,m+len).length)c++;
+    for(const s of act())if(!overlaps(s.id,m,m+len).length)c++;
     if(c>=N){
       if(cur&&cur.end===P[i]){cur.end=P[i+1];cur.min=Math.min(cur.min,c);cur.max=Math.max(cur.max,c)}
       else{cur={start:P[i],end:P[i+1],min:c,max:c};out.push(cur)}
@@ -486,7 +494,7 @@ function statRange(){
 }
 function computeStats(a,b){
   const per=[],tot={};RKEYS.forEach(k=>tot[k]=0);let totPresent=0,totAll=0;
-  for(const s of DB.soldiers){
+  for(const s of act()){
     const es=(by()[s.id]||[]).filter(e=>e.start<b&&endOf(e)>a);
     const pts=new Set([a,b]);
     for(const e of es){if(e.start>a&&e.start<b)pts.add(e.start);const en=endOf(e);if(en>a&&en<b)pts.add(en)}
@@ -522,7 +530,7 @@ function viewStats(){
     </div>
     <div class="kpi" style="margin-top:12px">
       <div><span class="mut small">נוכחות כללית של המחלקה</span><b>${pct(st.totPresent,st.totAll)}%</b></div>
-      <div><span class="mut small">ממוצע חיילים במקום</span><b>${DB.soldiers.length?(st.totPresent/(b-a)).toFixed(1):0} <span class="mut" style="font-size:16px">/ ${DB.soldiers.length}</span></b></div>
+      <div><span class="mut small">ממוצע חיילים במקום</span><b>${act().length?(st.totPresent/(b-a)).toFixed(1):0} <span class="mut" style="font-size:16px">/ ${act().length}</span></b></div>
       <div><span class="mut small">שעות היעדרות סה״כ</span><b>${Math.round(absAll/H).toLocaleString('he-IL')}</b></div>
     </div>
     <h3 style="margin:16px 0 8px;font-size:15px">למה לא נמצאים? (כל המחלקה)</h3>
@@ -532,7 +540,7 @@ function viewStats(){
   <div class="card" style="overflow-x:auto">
     <table class="s"><thead><tr><th>חייל</th><th>נוכחות</th><th>ימים במקום</th><th style="min-width:200px">סיבות היעדרות</th><th>פעמים</th></tr></thead><tbody>
     ${sorted.map(({s,r,present,n,all})=>{const p=pct(present,all);return `<tr>
-      <td><b>${esc(s.name)}</b></td>
+      <td><b data-act="req" data-sid="${s.id}">${esc(s.name)}</b></td>
       <td><span class="pct" style="color:${p>=75?'var(--ok)':p>=40?'var(--warn)':'var(--bad)'}">${p}%</span></td>
       <td>${(present/864e5).toFixed(1)} <span class="mut small">/ ${(all/864e5).toFixed(0)}</span></td>
       <td><div class="stk" title="${esc(RKEYS.filter(k=>r[k]).map(k=>REASONS[k].n+': '+fmtDur(r[k])).join('\n'))}">${RKEYS.map(k=>r[k]?`<i style="width:${r[k]/all*100}%;background:${REASONS[k].c}"></i>`:'').join('')}</div>
@@ -554,8 +562,9 @@ function viewSet(){
     <div class="acts"><button class="btn pri" data-act="import-csv">ייבוא</button></div>
   </section>
   <section class="card">
-    <div class="hd"><h2>חיילים (${DB.soldiers.length})</h2></div>
-    ${DB.soldiers.map(s=>`<div class="sol"><input type="text" value="${esc(s.name)}" data-act-ch="rename" data-sid="${s.id}"><button class="btn sm bad" data-act="del-sol" data-sid="${s.id}">מחיקה</button></div>`).join('')}
+    <div class="hd"><h2>חיילים (${act().length} בכוח${DB.soldiers.length>act().length?' · '+(DB.soldiers.length-act().length)+' מושהים':''})</h2></div>
+    <p class="small mut" style="margin:0 0 6px">השהיה: החייל נשאר במערכת, אבל לא נספר בכוח, ברשימות ובסטטיסטיקה. אפשר להחזיר אותו בכל רגע.</p>
+    ${DB.soldiers.map(s=>`<div class="sol${s.paused?' paused':''}"><input type="text" value="${esc(s.name)}" data-act-ch="rename" data-sid="${s.id}"><button class="btn sm" data-act="pause-sol" data-sid="${s.id}">${s.paused?'החזרה לכוח':'השהיה'}</button><button class="btn sm bad" data-act="del-sol" data-sid="${s.id}">מחיקה</button></div>`).join('')}
     <div class="sol"><input type="text" id="newSol" placeholder="שם חייל חדש"><button class="btn sm pri" data-act="add-sol">הוספה</button></div>
   </section>
   <section class="card">
@@ -580,24 +589,38 @@ function openEvent(o={}){
   const ed=o.id?DB.events.find(e=>e.id===o.id):null;
   const sel=new Set(ed?[ed.sid]:(o.sids||[]));
   const start=ed?ed.start:(o.start??now);
-  const open=ed?ed.end==null:(o.open??true);
+  const open=ed?ed.end==null:(o.open??(o.kind==='sector'||!o.kind));
   const end=ed?ed.end:(o.end??start+2*H);
   const r=ed?ed.r:(o.r||'leave');
+  const kind=ed?(ed.r==='sector'?'sector':'home'):(o.kind||'home');
+  const single=!ed&&o.sids&&o.sids.length===1;
+  const endStr=(end==null||end==='')?'':toInput(end);
   $('#modal').innerHTML=`<div class="sheet" role="dialog" aria-modal="true">
     <h2>${ed?'עריכת היעדרות':'יציאה / היעדרות'}</h2>
     <label class="f">מי?</label>
-    ${ed?`<div><b>${esc(sname(ed.sid))}</b></div>`:`<div class="row" style="margin-bottom:6px"><button class="btn sm" data-ev="all">כל המחלקה</button><button class="btn sm" data-ev="none">ניקוי</button></div>
-    <div class="chips" id="evS">${DB.soldiers.map(s=>`<button class="chip" aria-pressed="${sel.has(s.id)}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div>`}
+    ${ed?`<div><b>${esc(sname(ed.sid))}</b></div>`:`${single?`<div><b>${esc(sname(o.sids[0]))}</b> <button class="btn sm ghost" data-ev="more">להוסיף עוד חיילים</button></div>`:''}<div id="evSw"${single?' hidden':''}><div class="row" style="margin-bottom:6px"><button class="btn sm" data-ev="all">כל המחלקה</button><button class="btn sm" data-ev="none">ניקוי</button></div>
+    <div class="chips" id="evS">${act().map(s=>`<button class="chip" aria-pressed="${sel.has(s.id)}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div></div>`}
+    <label class="f">סוג יציאה</label>
+    <div class="chips" id="evK"><button class="chip" aria-pressed="${kind==='home'}" data-k="home">יצא הביתה</button><button class="chip" aria-pressed="${kind==='sector'}" data-k="sector">יצא בגזרה</button></div>
+    <div id="evSec"${kind==='sector'?'':' hidden'}>
+      <label class="f">לאן? (באזור)</label>
+      <input type="text" id="evP" style="width:100%" value="${esc(kind==='sector'&&ed?ed.note:(o.place||''))}" placeholder="למשל: מד״ס">
+      <div class="chips" style="margin-top:8px"><button class="chip" data-place="מד״ס">מד״ס</button></div>
+    </div>
+    <div id="evHome"${kind==='sector'?' hidden':''}>
     <label class="f">סיבה</label>
-    <select id="evR" style="width:100%">${RKEYS.map(k=>`<option value="${k}"${k===r?' selected':''}>${REASONS[k].n}</option>`).join('')}</select>
+    <select id="evR" style="width:100%">${RKEYS.filter(k=>k!=='sector').map(k=>`<option value="${k}"${k===r?' selected':''}>${REASONS[k].n}</option>`).join('')}</select>
+    </div>
     <div class="two"><div><label class="f">שעת יציאה</label><input type="datetime-local" id="evA" value="${toInput(start)}"></div>
-    <div><label class="f">שעת חזרה</label><input type="datetime-local" id="evB" value="${toInput(end)}"${open?' disabled':''}></div></div>
+    <div><label class="f">שעת חזרה</label><input type="datetime-local" id="evB" value="${endStr}"${open?' disabled':''}></div></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="evO"${open?' checked':''}> עוד לא ידוע מתי חוזר (נסגור עם "חזר")</label>
     <div class="chips" style="margin-top:8px" id="evQ">
       ${[['+2 שע׳','h2'],['+4 שע׳','h4'],['עד 20:00','e20'],['לילה → 07:00','n7'],['עד סוף היום','eod'],['יממה','d1']].map(([l,k])=>`<button class="chip" data-q="${k}">${l}</button>`).join('')}
     </div>
+    <div id="evNoteW"${kind==='sector'?' hidden':''}>
     <label class="f">הערה (אופציונלי)</label>
-    <input type="text" id="evN" style="width:100%" value="${esc(ed?ed.note:(o.note||''))}" placeholder="למשל: חתונה של דוד, רופא שיניים…">
+    <input type="text" id="evN" style="width:100%" value="${esc(ed&&ed.r!=='sector'?ed.note:(o.note||''))}" placeholder="למשל: חתונה של דוד, רופא שיניים…">
+    </div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="evT"${ed&&ed.tent?' checked':''}> לא סופי (סימן שאלה)</label>
     <div class="acts">
       <button class="btn pri" data-ev="save" data-id="${ed?ed.id:''}">שמירה</button>
@@ -608,14 +631,28 @@ function openEvent(o={}){
     </div></div>`;
   $('#modal').hidden=false;
 }
+function setKind(k){
+  document.querySelectorAll('#evK .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));
+  $('#evHome').hidden=k==='sector';$('#evNoteW').hidden=k==='sector';$('#evSec').hidden=k!=='sector';
+  if(k==='sector'&&!$('#evB').value){$('#evO').checked=true;$('#evB').disabled=true}
+}
+function openExit(sid){
+  $('#modal').innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>${esc(sname(sid))} יוצא</h2>
+    <div class="split"><button class="btn big2" data-ev="x-sector" data-sid="${sid}"><b>יצא בגזרה</b><span>מד״ס או מקום אחר באזור</span></button>
+    <button class="btn big2" data-ev="x-home" data-sid="${sid}"><b>יצא הביתה</b><span>שעת יציאה ושעת חזרה</span></button></div>
+    <div class="acts"><button class="btn" data-ev="close">ביטול</button></div></div>`;
+  $('#modal').hidden=false;
+}
 function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML=''}
 function saveEvent(id){
   const a=fromInput($('#evA').value);
   const open=$('#evO').checked;
   const b=open?null:fromInput($('#evB').value);
   if(a==null){toast('חסרה שעת יציאה');return}
-  if(!open&&(b==null||b<=a)){toast('שעת החזרה חייבת להיות אחרי היציאה');return}
-  const base={start:a,end:b,r:$('#evR').value,note:$('#evN').value.trim(),tent:$('#evT').checked};
+  if(!open&&b==null){toast('חסרה שעת חזרה. אפשר לסמן "עוד לא ידוע"');return}
+  if(!open&&b<=a){toast('שעת החזרה חייבת להיות אחרי היציאה');return}
+  const kind=(document.querySelector('#evK .chip[aria-pressed=true]')||{dataset:{k:'home'}}).dataset.k;
+  const base={start:a,end:b,r:kind==='sector'?'sector':$('#evR').value,note:(kind==='sector'?$('#evP'):$('#evN')).value.trim(),tent:$('#evT').checked};
   if(id){Object.assign(DB.events.find(e=>e.id===id),base)}
   else{
     const ids=[...document.querySelectorAll('#evS .chip[aria-pressed=true]')].map(x=>x.dataset.sid);
@@ -666,7 +703,7 @@ function classify(label){
   const l=label;
   let r='other';
   if(/^יציאה$|^בית$/.test(l))r='leave';
-  else if(/מד"?ס|מד״ס/.test(l))r='mads';
+  else if(/מד"?ס|מד״ס/.test(l))r='sector';
   else if(/לא מגיע/.test(l))r='out';
   else if(/חתונה|בת מצווה|אירוע|ברית|שמחה|לוויה/.test(l))r='event';
   else if(/רופא|רפוא|בדיקה|טיפול|מרפאה|חולה/.test(l))r='medical';
@@ -746,10 +783,10 @@ async function copyText(txt){
 function summary(){
   const t=S.at??Date.now();
   const gone=[];let P=0;
-  for(const s of DB.soldiers){const e=active(s.id,t);if(e)gone.push({s,e});else P++}
+  for(const s of act()){const e=active(s.id,t);if(e)gone.push({s,e});else P++}
   gone.sort((a,b)=>endOf(a.e)-endOf(b.e));
   const d=new Date(t);
-  return `נוכחות מחלקה — יום ${WDS[d.getDay()]} ${dm(t)} ${hm(t)}\nנמצאים ${P} מתוך ${DB.soldiers.length}\n`+
+  return `נוכחות מחלקה — יום ${WDS[d.getDay()]} ${dm(t)} ${hm(t)}\nנמצאים ${P} מתוך ${act().length}\n`+
     (gone.length?'\nלא נמצאים:\n'+gone.map(({s,e})=>`• ${s.name} — ${rname(e)}${e.note?' ('+e.note+')':''}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtDT(e.end,t)}`).join('\n'):'\nכולם במקום');
 }
 function download(name,type,data){
@@ -760,14 +797,19 @@ document.addEventListener('click',async ev=>{
   const m=ev.target.closest('#modal');
   if(m){
     if(ev.target===m){closeModal();return}
-    const c=ev.target.closest('[data-ev],[data-q],#evS .chip');
+    const c=ev.target.closest('[data-ev],[data-q],[data-k],[data-place],#evS .chip');
     if(!c)return;
     if(c.dataset.q){quickEnd(c.dataset.q);return}
+    if(c.dataset.k){setKind(c.dataset.k);return}
+    if(c.dataset.place!=null&&!c.dataset.ev){$('#evP').value=c.dataset.place;return}
     if(c.closest('#evS')&&c.dataset.sid){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');return}
     const k=c.dataset.ev;
     if(k==='all')document.querySelectorAll('#evS .chip').forEach(x=>x.setAttribute('aria-pressed','true'));
     if(k==='none')document.querySelectorAll('#evS .chip').forEach(x=>x.setAttribute('aria-pressed','false'));
     if(k==='close')closeModal();
+    if(k==='more'){$('#evSw').hidden=false;c.hidden=true}
+    if(k==='x-sector')openEvent({sids:[c.dataset.sid],kind:'sector',start:floorMin(Date.now()),open:true});
+    if(k==='x-home')openEvent({sids:[c.dataset.sid],kind:'home',start:floorMin(Date.now()),open:false,end:''});
     if(k==='save')saveEvent(c.dataset.id||'');
     if(k==='del'&&confirm('למחוק את ההיעדרות?')){DB.events=DB.events.filter(e=>e.id!==c.dataset.id);save();closeModal();render()}
     if(k==='back'){const e=DB.events.find(x=>x.id===c.dataset.id);e.end=Math.max(floorMin(Date.now()),e.start+60000);save();closeModal();render();toast('נרשמה חזרה')}
@@ -787,9 +829,10 @@ document.addEventListener('click',async ev=>{
   switch(act){
     case 'tab':S.tab=a.dataset.v;render();window.scrollTo(0,0);break;
     case 'add':openEvent({start:floorMin(Date.now()),open:true});break;
-    case 'add-all':openEvent({sids:DB.soldiers.map(s=>s.id),start:floorMin(Date.now()),open:false,end:floorMin(Date.now())+4*H});break;
-    case 'mads':{const ne={id:uid(),sid:a.dataset.sid,start:floorMin(Date.now()),end:null,r:'mads',note:'',tent:false};DB.events.push(ne);save();render();toast(sname(ne.sid)+' יצא למד״ס · '+hm(ne.start));break}
-    case 'exit':openEvent({sids:[a.dataset.sid],start:floorMin(Date.now()),open:true});break;
+    case 'add-all':openEvent({sids:act().map(s=>s.id),start:floorMin(Date.now()),open:false,end:floorMin(Date.now())+4*H});break;
+    case 'exit':openExit(a.dataset.sid);break;
+    case 'req':openEvent({sids:[a.dataset.sid],kind:'home',start:floorMin(Date.now()),open:false,end:''});break;
+    case 'pause-sol':{const ps=DB.soldiers.find(x=>x.id===a.dataset.sid);ps.paused=!ps.paused;save();render();toast(ps.paused?ps.name+' הושהה — לא נספר בכוח':ps.name+' חזר לכוח');break}
     case 'edit':ev.stopPropagation();openEvent({id:a.dataset.id});break;
     case 'back':{const e=DB.events.find(x=>x.id===a.dataset.id);e.end=Math.max(floorMin(Date.now()),e.start+60000);save();render();toast(sname(e.sid)+' חזר — '+hm(e.end));break}
     case 'at-set':{const v=fromInput($('#atIn').value);if(v){S.at=v;render()}break}

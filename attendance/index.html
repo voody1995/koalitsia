@@ -723,7 +723,20 @@ function matchSoldiers(name){
   }
   return {list,exact};
 }
-function defaultMap(name){const m=matchSoldiers(name);return m.exact.length===1?m.exact[0].id:(m.list.length===1?m.list[0].id:'')}
+const AL=()=>DB.aliases||(DB.aliases={});
+const CT=()=>DB.colTypes||(DB.colTypes={});
+function colDefault(name,modelType){
+  const k=normN(name);
+  if(CT()[k])return CT()[k];
+  if(/כרמל/.test(k))return 'other';
+  if(/סיור/.test(k))return 'patrol';
+  return modelType==='post'?'post':'other';
+}
+function defaultMap(name){
+  const k=normN(name),al=AL();
+  if(k in al){const sid=al[k];if(!sid)return '';if(act().some(s=>s.id===sid))return sid}
+  const m=matchSoldiers(name);return m.exact.length===1?m.exact[0].id:(m.list.length===1?m.list[0].id:'')
+}
 async function toJpeg(file){
   const bmp=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
@@ -744,7 +757,7 @@ function schedPrompt(){
 - תא שמתפרש על כמה שורות (תא מאוחד) הוא משמרת אחת: מתחילת השורה הראשונה בו ועד סוף השורה האחרונה בו. סוף שורה הוא תחילתה ועוד מרווח השורות בטבלה.
 - תא אפור או תא עם X אין בו שיבוץ: דלג עליו.
 - בתא שיש בו כמה שמות מופרדים בפסיק, החזר כל שם כאיבר נפרד במערך names, בדיוק כפי שהוא כתוב (שם פרטי, שם משפחה או שניהם). אל תנחש ואל תשלים שמות.
-- type לכל עמודה: "patrol" לעמודות סיור (סיור, כרמל ודומיהן), "post" לעמדות קבועות (שג, מערבית, רץ חמ"ל, חמ"ל), "other" לכל השאר (למשל סגירת מטבח, מפקד מוצב).
+- type לכל עמודה: "patrol" רק לעמודת הסיור (למשל 'סיור "דורס"'), "post" לעמדות קבועות (שג, מערבית, רץ חמ"ל, חמ"ל), "other" לכל עמודה אחרת (למשל כרמל א', סגירת מטבח, מפקד מוצב).
 - פורמט תאריך ושעה: YYYY-MM-DDTHH:MM, ללא אזור זמן.
 - אל תוסיף הסברים. רק את ה־JSON.`;
 }
@@ -771,7 +784,7 @@ async function startSched(file){
     const data=await sample.json(schedPrompt(),{images:blob,modelTier:'complex',cache:false});
     const c=cleanSched(data);
     if(!c.shifts.length)throw {code:'empty'};
-    const types={};c.cols.forEach(x=>types[x.name]=x.type);
+    const types={};c.cols.forEach(x=>types[x.name]=colDefault(x.name,x.type));
     S.sched={cols:c.cols,shifts:c.shifts,types,map:{}};
   }catch(e){
     const m={no_sample:'הקריאה מתמונה זמינה רק בגרסה המשותפת של הדף.',images_unavailable:'אין הרשאה לשלוח תמונות ל־Claude בדף הזה.',not_granted:'לא אושר שימוש ב־Claude. אפשר לנסות שוב ולאשר.',rate_limited:'יותר מדי בקשות. נסו שוב בעוד דקה.',invalid_json:'לא הצלחתי לקרוא את התוצאה. נסו תמונה חדה יותר, או חתכו רק את הטבלה.',empty:'לא זוהו משמרות בתמונה. נסו תמונה חדה יותר או חתכו רק את הטבלה.',image_rejected:'התמונה לא התקבלה. נסו קובץ JPG או PNG.'};
@@ -792,6 +805,9 @@ function applySched(){
     for(const nm of sh.names){const sid=sc.map[nm]??defaultMap(nm);if(sid)add.push({id:uid(),sid,start:sh.start,end:sh.end,post:sh.column,kind})}
   }
   if(!add.length){toast('אין משימות לרישום. בדקו את התאמת השמות');return}
+  for(const sh of sc.shifts){if(!sc.types[sh.column]||sc.types[sh.column]==='other')continue;for(const nm of sh.names)AL()[normN(nm)]=sc.map[nm]??defaultMap(nm)}
+  for(const c of sc.cols)CT()[normN(c.name)]=sc.types[c.name];
+  commitMeta();
   const clash=k=>k.start<hi&&k.end>lo;
   const touched=new Set([...TK().filter(clash).map(k=>k.sid),...add.map(k=>k.sid)]);
   DB.tasks=TK().filter(k=>!clash(k)).concat(add);
@@ -1002,7 +1018,7 @@ function importSheet(text){
     const r=classify(cur.label);
     return {id:uid(),sid,start:cur.start,end:cur.end,r,note:/^(יציאה|לא מגיע)$/.test(cur.label)?'':cur.label,tent:cur.tent};
   });
-  DB={v:1,tasks:[],minForce:DB.minForce||0,soldiers,events:evs,rotStart:dates[cols[0]],rotEnd:addDays(dates[cols[cols.length-1]],1)};
+  DB={v:1,tasks:[],aliases:{},colTypes:DB.colTypes||{},minForce:DB.minForce||0,soldiers,events:evs,rotStart:dates[cols[0]],rotEnd:addDays(dates[cols[cols.length-1]],1)};
   save();
   S.from=sod(Date.now());S.day=sod(Date.now());
   return {n:soldiers.length,e:evs.length};
@@ -1028,7 +1044,7 @@ function demo(){
   add(10,4,0,48,'leave','');
   add(11,5,8,18,'medical','',{tent:true});
   for(const s of soldiers)add(soldiers.indexOf(s),6,15,19,'duty','אירוע פלוגתי');
-  DB={v:1,tasks:[],minForce:DB.minForce||0,soldiers,events,rotStart:addDays(t0,-7),rotEnd:addDays(t0,60)};
+  DB={v:1,tasks:[],aliases:{},colTypes:DB.colTypes||{},minForce:DB.minForce||0,soldiers,events,rotStart:addDays(t0,-7),rotEnd:addDays(t0,60)};
   save();
 }
 

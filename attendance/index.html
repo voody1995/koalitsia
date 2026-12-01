@@ -137,6 +137,8 @@ table.s th{font-size:12px;color:var(--mut);border-top:0}
 .sol{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .sol input{flex:1}
 [hidden]{display:none!important}
+.dot.task{background:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.4)}
+.bar.task{background:#facc15;color:#422006}
 .txt{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px;font-family:inherit;font-size:14px;line-height:1.7;margin:10px 0;direction:rtl}
 a.btn{text-decoration:none;display:inline-block;color:inherit}
 .banner.bad{background:var(--badbg);color:var(--bad)}
@@ -174,6 +176,7 @@ const p2=n=>String(n).padStart(2,'0');
 const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 const addDays=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()};
 const sameDay=(a,b)=>sod(a)===sod(b);
+const rng=(a,b)=>'\u2066'+hm(a)+'–'+hm(b)+'\u2069';
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const dm=t=>{const d=new Date(t);return d.getDate()+'/'+(d.getMonth()+1)};
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -216,6 +219,7 @@ const rname=e=>(REASONS[e.r]||REASONS.other).n;
 /* ========= נתונים ========= */
 const KEY='plt_attendance_v1';
 let DB=load();
+function commit(){}function commitMeta(){}function commitAll(){}
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.soldiers))return Object.assign({events:[],rotStart:null,rotEnd:null},d)}catch(e){}
   return {v:1,soldiers:[],events:[],rotStart:null,rotEnd:null};
@@ -233,10 +237,10 @@ function presentCount(t){let n=0;for(const s of act())if(!active(s.id,t))n++;ret
 /* ========= מצב תצוגה ========= */
 const today0=sod(Date.now());
 const S={tab:'now',day:today0,from:today0,span:14,at:null,
-  sumDay:null,sumWeek:null,
+  sumDay:null,sumWeek:null,sched:null,taskDay:null,
   stat:{range:'sofar',a:null,b:null,sort:'name'},
   plan:{a:null,b:null,n:8,h:4,days:14}};
-const TABS=[['now','עכשיו'],['day','יום לפי שעות'],['days','ימים קרובים'],['plan','תכנון'],['sum','סיכומים'],['stats','סטטיסטיקה'],['set','הגדרות']];
+const TABS=[['now','עכשיו'],['sched','שבצ״ק'],['day','יום לפי שעות'],['days','ימים קרובים'],['plan','תכנון'],['sum','סיכומים'],['stats','סטטיסטיקה'],['set','הגדרות']];
 
 /* ========= רינדור ========= */
 function render(){
@@ -244,7 +248,7 @@ function render(){
   $('#fab').hidden=S.tab==='set';
   const app=$('#app');
   if(!DB.soldiers.length&&S.tab!=='set'){app.innerHTML=emptyView();return}
-  const v={now:viewNow,day:viewDay,days:viewDays,plan:viewPlan,sum:viewSum,stats:viewStats,set:viewSet}[S.tab];
+  const v={now:viewNow,sched:viewSched,day:viewDay,days:viewDays,plan:viewPlan,sum:viewSum,stats:viewStats,set:viewSet}[S.tab];
   app.innerHTML=v();
   if(S.tab==='day')scrollDay();
 }
@@ -262,9 +266,11 @@ function viewNow(){
   const t=S.at??Date.now();
   const live=S.at==null;
   const here=[],gone=[];
-  for(const s of act()){const e=active(s.id,t);(e?gone:here).push({s,e})}
+  for(const s of act()){const e=active(s.id,t);(e?gone:here).push({s,e,tk:e?null:taskAt(s.id,t)})}
+  here.sort((a,b)=>(a.tk?1:0)-(b.tk?1:0));
   gone.sort((a,b)=>endOf(a.e)-endOf(b.e));
   const N=act().length,P=here.length;
+  const onT=here.filter(h=>h.tk),pat=onT.filter(h=>h.tk.kind==='patrol').length,freeN=P-onT.length;
   const trans=upcoming(t,36*H);
   return `
   ${live?'':`<div class="banner">מציג את המצב ב־${fmtDT(t)} · <button class="btn sm" data-act="at-now">חזרה לעכשיו</button></div>`}
@@ -281,10 +287,11 @@ function viewNow(){
       </div>
     </div>
   </div>
+  ${TK().length?`<div class="kpi" style="margin-top:12px"><div><span class="mut small">נמצאים סך הכל</span><b>${P}</b></div><div><span class="mut small">לא במשימה כרגע</span><b style="color:var(--ok)">${freeN}</b></div><div><span class="mut small"><span class="dot task"></span> בסיור</span><b>${pat}</b></div><div><span class="mut small"><span class="dot task"></span> בעמדה</span><b>${onT.length-pat}</b></div></div>`:''}
   <div class="grid2" style="margin-top:12px">
     <section class="card">
       <div class="hd"><h2>נמצאים</h2><span class="cnt">${P}</span></div>
-      <div class="list">${here.map(({s})=>`<div class="li"><span class="dot" style="background:var(--ok)"></span><span class="nm" data-act="req" data-sid="${s.id}">${esc(s.name)}</span><span class="sp" style="flex:1"></span>${nextAbs(s.id,t)}${live?`<button class="btn sm" data-act="exit" data-sid="${s.id}">יצא</button>`:''}</div>`).join('')||'<p class="mut">אף אחד לא נמצא</p>'}</div>
+      <div class="list">${here.map(({s,tk})=>`<div class="li">${tk?'<span class="dot task"></span>':'<span class="dot" style="background:var(--ok)"></span>'}<div style="min-width:0"><span class="nm" data-act="req" data-sid="${s.id}">${esc(s.name)}</span>${tk?`<div class="meta">${tk.kind==='patrol'?'בסיור (מחוץ למוצב)':'בעמדה: '+esc(tk.post)} · עד ${hm(tk.end)}</div>`:''}</div><span class="sp" style="flex:1"></span>${nextAbs(s.id,t)}${live?`<button class="btn sm" data-act="exit" data-sid="${s.id}">יצא</button>`:''}</div>`).join('')||'<p class="mut">אף אחד לא נמצא</p>'}</div>
     </section>
     <section class="card">
       <div class="hd"><h2>לא נמצאים</h2><span class="cnt">${gone.length}</span></div>
@@ -353,10 +360,10 @@ function viewDay(){
         const l=(a-d0)/len*100,w=(b-a)/len*100;
         return `<div class="bar${e.tent?' tent':''}${e.end==null?' open':''}" data-act="edit" data-id="${e.id}" style="inset-inline-start:${l}%;width:${w}%;background:${rcol(e)}" title="${esc(sname(e.sid))} · ${esc(rname(e))}${e.note?' · '+esc(e.note):''}\n${fmtDT(e.start)} ← ${e.end==null?'ללא שעת חזרה':fmtDT(e.end)}">${esc(e.note||rname(e))}${e.tent?' ?':''}</div>`;
       }).join('');
-      return `<div class="tl-r"><div class="nm" data-act="req" data-sid="${s.id}" title="${esc(s.name)}">${esc(s.name)}</div><div class="trk${isToday?' now-day':''}" style="--nowpos:${nowPos}%" data-trk="${s.id}">${bars}</div></div>`;
+      return `<div class="tl-r"><div class="nm" data-act="req" data-sid="${s.id}" title="${esc(s.name)}">${esc(s.name)}</div><div class="trk${isToday?' now-day':''}" style="--nowpos:${nowPos}%" data-trk="${s.id}">${bars}${taskBars(s.id,d0,d1,len)}</div></div>`;
     }).join('')}
   </div></div>
-  <div class="legend" style="margin-top:12px">${RKEYS.map(k=>`<span><i class="dot" style="background:${REASONS[k].c}"></i> ${REASONS[k].n}</span>`).join('')}<span>▨ לא סופי</span></div>`;
+  <div class="legend" style="margin-top:12px">${RKEYS.map(k=>`<span><i class="dot" style="background:${REASONS[k].c}"></i> ${REASONS[k].n}</span>`).join('')}<span><i class="dot task"></i> משימה (סיור / עמדה)</span><span>▨ לא סופי</span></div>`;
 }
 function scrollDay(){
   const el=$('#tl');if(!el)return;
@@ -427,10 +434,10 @@ function planDefaults(){
 function viewPlan(){
   planDefaults();
   const {a,b,n,h,days}=S.plan;
-  const free=[],part=[],no=[];
+  const free=[],part=[],no=[],busy=[];
   for(const s of act()){
     const ev=overlaps(s.id,a,b).sort((x,y)=>x.start-y.start);
-    if(!ev.length)free.push(s);
+    if(!ev.length){const tk=TK().filter(k=>k.sid===s.id&&k.start<b&&k.end>a);if(tk.length)busy.push({s,tk});else free.push(s)}
     else if(ev.some(e=>e.start<=a&&endOf(e)>=b))no.push({s,ev});
     else part.push({s,ev});
   }
@@ -449,6 +456,8 @@ function viewPlan(){
       <div><div class="hd"><span class="pill" style="background:var(--badbg);color:var(--bad)">לא פנויים</span><span class="cnt">${no.length}</span></div>
         <div class="list">${no.map(({s,ev})=>`<div class="li"><span class="nm">${esc(s.name)}</span><span class="meta">${esc(rname(ev[0]))}${ev[0].end==null?' · ללא שעת חזרה':' · חוזר '+fmtDT(ev[0].end)}</span></div>`).join('')||'<span class="mut">אף אחד</span>'}</div></div>
     </div>
+    ${busy.length?`<div style="margin-top:12px"><div class="hd"><span class="pill" style="background:#fef3c7;color:#92400e"><i class="dot task"></i> במשימה בטווח</span><span class="cnt">${busy.length}</span></div>
+      <div class="list">${busy.map(({s,tk})=>`<div class="li"><span class="nm">${esc(s.name)}</span><span class="meta">${tk.map(k=>`${esc(k.post)} ${rng(k.start,k.end)}`).join(' · ')}</span></div>`).join('')}</div></div>`:''}
     ${part.length?`<div style="margin-top:12px"><div class="hd"><span class="pill" style="background:#fef3c7;color:#92400e">פנויים חלקית</span><span class="cnt">${part.length}</span></div>
       <div class="list">${part.map(({s,ev})=>`<div class="li"><span class="nm">${esc(s.name)}</span><span class="meta">${ev.map(e=>`${esc(rname(e))} ${fmtDT(e.start)}→${e.end==null?'?':fmtDT(e.end)}`).join(' · ')}</span></div>`).join('')}</div></div>`:''}`:'<p class="mut">שעת הסיום צריכה להיות אחרי ההתחלה.</p>'}
   </section>
@@ -690,6 +699,155 @@ function quickEnd(k){
   $('#evO').checked=false;$('#evB').disabled=false;$('#evB').value=toInput(b);
 }
 
+/* ========= משימות / שבצ״ק ========= */
+const TK=()=>DB.tasks||(DB.tasks=[]);
+const taskAt=(sid,t)=>TK().find(k=>k.sid===sid&&k.start<=t&&t<k.end);
+const KINDN={patrol:'סיור',post:'עמדה',other:'לא נספר'};
+const normN=s=>String(s||'').replace(/["'׳״`]/g,'').replace(/\s+/g,' ').trim();
+function osa(a,b){
+  const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];}for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+    const c=a[i-1]===b[j-1]?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[a.length][b.length];
+}
+const tokMatch=(x,y)=>x===y||(x.length>=4&&y.length>=4&&osa(x,y)<=1);
+function matchSoldiers(name){
+  const nt=normN(name).split(' ').filter(Boolean);if(!nt.length)return {list:[],exact:[]};
+  const list=[],exact=[];
+  for(const s of act()){
+    const st=normN(s.name).split(' ');
+    if(nt.every(x=>st.some(y=>tokMatch(x,y)))){list.push(s);if(nt.every(x=>st.includes(x)))exact.push(s)}
+  }
+  return {list,exact};
+}
+function defaultMap(name){const m=matchSoldiers(name);return m.exact.length===1?m.exact[0].id:(m.list.length===1?m.list[0].id:'')}
+async function toJpeg(file){
+  const bmp=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',0.9));
+}
+function schedPrompt(){
+  const now=new Date();
+  return `זו תמונה של שבצ"ק (לוח שיבוץ משמרות) של מוצב צבאי: טבלה בעברית, נקראת מימין לשמאל.
+התאריך היום: ${ymd(now.getTime())} (שנת ${now.getFullYear()}).
+
+החזר JSON בלבד, בצורה הזו:
+{"columns":[{"name":"שג","hours":2,"type":"post"}],"shifts":[{"column":"שג","start":"${now.getFullYear()}-12-01T13:00","end":"${now.getFullYear()}-12-01T15:00","names":["פאר"]}]}
+
+כללים:
+- כל שורה בטבלה היא משבצת זמן. עמודת השעות מציינת את תחילת השורה, ועמודת התאריך (למשל 1.12) חלה על כל השורות עד התאריך הבא. אחרי חצות התאריך עולה ביום.
+- כותרת כל עמודה מציינת את אורך המשמרת בה (למשל "שג (שעתיים)" הוא 2 שעות, "חמ"ל (4 שעות)", 'סיור "דורס" (8 שעות)', "מפקד מוצב (24 שעות)"). שים את המספר ב־hours.
+- תא שמתפרש על כמה שורות (תא מאוחד) הוא משמרת אחת: מתחילת השורה הראשונה בו ועד סוף השורה האחרונה בו. סוף שורה הוא תחילתה ועוד מרווח השורות בטבלה.
+- תא אפור או תא עם X אין בו שיבוץ: דלג עליו.
+- בתא שיש בו כמה שמות מופרדים בפסיק, החזר כל שם כאיבר נפרד במערך names, בדיוק כפי שהוא כתוב (שם פרטי, שם משפחה או שניהם). אל תנחש ואל תשלים שמות.
+- type לכל עמודה: "patrol" לעמודות סיור (סיור, כרמל ודומיהן), "post" לעמדות קבועות (שג, מערבית, רץ חמ"ל, חמ"ל), "other" לכל השאר (למשל סגירת מטבח, מפקד מוצב).
+- פורמט תאריך ושעה: YYYY-MM-DDTHH:MM, ללא אזור זמן.
+- אל תוסיף הסברים. רק את ה־JSON.`;
+}
+function cleanSched(o){
+  const cols=[];
+  for(const c of (o&&o.columns)||[]){const name=String(c.name||'').trim();if(name&&!cols.some(x=>x.name===name))cols.push({name,hours:+c.hours||0,type:['patrol','post','other'].includes(c.type)?c.type:'other'})}
+  const shifts=[];
+  for(const x of (o&&o.shifts)||[]){
+    const column=String(x.column||'').trim(),start=new Date(x.start).getTime(),end=new Date(x.end).getTime();
+    const names=(Array.isArray(x.names)?x.names:[]).map(n=>String(n).trim()).filter(Boolean);
+    if(column&&isFinite(start)&&isFinite(end)&&end>start&&names.length){shifts.push({column,start,end,names});if(!cols.some(c=>c.name===column))cols.push({name:column,hours:0,type:'other'})}
+  }
+  return {cols,shifts};
+}
+async function startSched(file){
+  S.sched={busy:true,status:'מכין את התמונה…'};render();
+  try{
+    const sample=await window.claude?.use?.('sample');
+    if(!sample)throw {code:'no_sample'};
+    const lim=await sample.limits().catch(()=>null);
+    if(!lim||!lim.images)throw {code:'images_unavailable'};
+    const blob=await toJpeg(file);
+    S.sched={busy:true,status:'Claude קורא את השבצ״ק. זה יכול לקחת עד כמה דקות…'};render();
+    const data=await sample.json(schedPrompt(),{images:blob,modelTier:'complex',cache:false});
+    const c=cleanSched(data);
+    if(!c.shifts.length)throw {code:'empty'};
+    const types={};c.cols.forEach(x=>types[x.name]=x.type);
+    S.sched={cols:c.cols,shifts:c.shifts,types,map:{}};
+  }catch(e){
+    const m={no_sample:'הקריאה מתמונה זמינה רק בגרסה המשותפת של הדף.',images_unavailable:'אין הרשאה לשלוח תמונות ל־Claude בדף הזה.',not_granted:'לא אושר שימוש ב־Claude. אפשר לנסות שוב ולאשר.',rate_limited:'יותר מדי בקשות. נסו שוב בעוד דקה.',invalid_json:'לא הצלחתי לקרוא את התוצאה. נסו תמונה חדה יותר, או חתכו רק את הטבלה.',empty:'לא זוהו משמרות בתמונה. נסו תמונה חדה יותר או חתכו רק את הטבלה.',image_rejected:'התמונה לא התקבלה. נסו קובץ JPG או PNG.'};
+    S.sched={err:m[e&&e.code]||('הקריאה נכשלה'+(e&&e.message?': '+e.message:''))};
+  }
+  render();
+}
+function schedCounts(sc){
+  let n=0;const names=new Map();
+  for(const sh of sc.shifts){const k=sc.types[sh.column];if(!k||k==='other')continue;for(const nm of sh.names){names.set(nm,(names.get(nm)||0)+1);if((sc.map[nm]??defaultMap(nm)))n++}}
+  return {n,names};
+}
+function applySched(){
+  const sc=S.sched,add=[];let lo=Infinity,hi=-Infinity;
+  for(const sh of sc.shifts){
+    const kind=sc.types[sh.column];if(!kind||kind==='other')continue;
+    lo=Math.min(lo,sh.start);hi=Math.max(hi,sh.end);
+    for(const nm of sh.names){const sid=sc.map[nm]??defaultMap(nm);if(sid)add.push({id:uid(),sid,start:sh.start,end:sh.end,post:sh.column,kind})}
+  }
+  if(!add.length){toast('אין משימות לרישום. בדקו את התאמת השמות');return}
+  const clash=k=>k.start<hi&&k.end>lo;
+  const touched=new Set([...TK().filter(clash).map(k=>k.sid),...add.map(k=>k.sid)]);
+  DB.tasks=TK().filter(k=>!clash(k)).concat(add);
+  save();commit([...touched]);S.sched=null;S.tab='now';render();toast(`נרשמו ${add.length} משימות`);
+}
+function taskBars(sid,d0,d1,len){
+  return TK().filter(k=>k.sid===sid&&k.start<d1&&k.end>d0).map(k=>{
+    const a=Math.max(k.start,d0),b=Math.min(k.end,d1);
+    return `<div class="bar task" data-act="task" data-id="${k.id}" style="inset-inline-start:${(a-d0)/len*100}%;width:${(b-a)/len*100}%" title="${esc(KINDN[k.kind]||'')}: ${esc(k.post)} · ${rng(k.start,k.end)}">${esc(k.post)}</div>`;
+  }).join('');
+}
+function taskSumLine(t){
+  if(!TK().length)return '';
+  const here=act().filter(s=>!active(s.id,t)),on=here.filter(s=>taskAt(s.id,t));
+  const pat=on.filter(s=>taskAt(s.id,t).kind==='patrol').length;
+  return `במשימה כרגע: ${on.length} (סיור ${pat}, עמדה ${on.length-pat}) · לא במשימה: ${here.length-on.length}\n`;
+}
+function viewSched(){
+  const sc=S.sched;
+  let h=`<section class="card"><div class="hd"><h2>העלאת שבצ״ק</h2></div>
+    <p class="small mut" style="margin:0 0 8px">מעלים תמונה או צילום מסך של השבצ״ק. Claude קורא אותה, ואתה בודק ומאשר לפני שהמשימות נרשמות. מי שבסיור או בעמדה מסומן בעיגול צהוב במסך "עכשיו".</p>
+    <input type="file" id="schedFile" accept="image/*">
+    ${sc&&sc.busy?`<p class="mut">${esc(sc.status)}</p>`:''}
+    ${sc&&sc.err?`<p style="color:var(--bad);font-weight:700">${esc(sc.err)}</p>`:''}</section>`;
+  if(sc&&sc.shifts){
+    const {n,names}=schedCounts(sc);
+    const lo=Math.min(...sc.shifts.map(x=>x.start)),hi=Math.max(...sc.shifts.map(x=>x.end));
+    h+=`<section class="card"><div class="hd"><h2>בדיקה לפני רישום</h2></div>
+      <p class="small mut" style="margin:0">${sc.shifts.length} משמרות · ${fmtDT(lo)} עד ${fmtDT(hi)}. משימות קיימות באותו טווח יוחלפו.</p>
+      <h3 style="font-size:15px;margin:14px 0 6px">עמודות</h3>
+      <table class="s"><thead><tr><th>עמודה</th><th>משמרות</th><th>סוג</th></tr></thead><tbody>
+      ${sc.cols.map(c=>`<tr><td><b>${esc(c.name)}</b>${c.hours?` <span class="mut small">(${c.hours} שע׳)</span>`:''}</td><td>${sc.shifts.filter(x=>x.column===c.name).length}</td>
+        <td><select data-sch-type="${esc(c.name)}">${['patrol','post','other'].map(k=>`<option value="${k}"${sc.types[c.name]===k?' selected':''}>${k==='patrol'?'סיור (מחוץ למוצב)':k==='post'?'עמדה':'לא נספר'}</option>`).join('')}</select></td></tr>`).join('')}
+      </tbody></table>
+      <h3 style="font-size:15px;margin:14px 0 6px">שמות (${names.size})</h3>
+      <p class="small mut" style="margin:0 0 6px">התאמה של השם שבתמונה לחייל במחלקה. מי שלא מהמחלקה יידלג.</p>
+      <div class="list">${[...names].map(([nm,cnt])=>{
+        const m=matchSoldiers(nm),sel=sc.map[nm]??defaultMap(nm),amb=m.list.length>1;
+        const conf=sel?sc.shifts.filter(x=>sc.types[x.column]&&sc.types[x.column]!=='other'&&x.names.includes(nm)&&overlaps(sel,x.start,x.end).length).length:0;
+        return `<div class="li"><div style="flex:1"><b>${esc(nm)}</b> <span class="mut small">${cnt} משמרות${amb?' · יש כמה התאמות, כדאי לבדוק':''}</span>${conf?`<div class="small" style="color:var(--bad);font-weight:700">⚠ מסומן כלא נמצא בזמן ${conf} מהמשמרות</div>`:''}</div>
+          <select data-sch-map="${esc(nm)}" style="max-width:150px${amb?';border-color:var(--warn)':''}"><option value="">דלג</option>${act().map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${esc(s.name)}</option>`).join('')}</select></div>`}).join('')}</div>
+      <div class="acts"><button class="btn pri" data-act="sched-apply">רישום ${n} משימות</button><button class="btn" data-act="sched-cancel">ביטול</button></div></section>`;
+  }
+  // משימות ליום
+  const d0=S.taskDay??today0,d1=addDays(d0,1);
+  const ts=TK().filter(k=>k.start<d1&&k.end>d0).sort((a,b)=>a.start-b.start);
+  const groups=new Map();
+  for(const k of ts){const key=k.post+'|'+k.kind;if(!groups.has(key))groups.set(key,{post:k.post,kind:k.kind,rows:new Map()});const g=groups.get(key),rk=k.start+'-'+k.end;if(!g.rows.has(rk))g.rows.set(rk,{start:k.start,end:k.end,names:[]});g.rows.get(rk).names.push(sname(k.sid))}
+  h+=`<section class="card"><div class="hd"><h2>משימות</h2></div>
+    <div class="nav" style="margin:0 0 8px"><button class="btn sm" data-act="task-day-go" data-d="1" aria-label="יום הבא">›</button><button class="btn sm" data-act="task-day-go" data-d="-1" aria-label="יום קודם">‹</button><b>יום ${WD[new Date(d0).getDay()]} ${dm(d0)}</b></div>
+    ${groups.size?[...groups.values()].map(g=>`<div style="margin-top:10px"><div class="hd" style="margin:0"><span class="dot task"></span><b>${esc(g.post)}</b> <span class="mut small">${esc(KINDN[g.kind]||'')}</span></div>
+      <div class="list">${[...g.rows.values()].map(r=>`<div class="li"><b style="min-width:112px">${rng(r.start,r.end)}</b><span>${r.names.map(esc).join(', ')}</span></div>`).join('')}</div></div>`).join(''):'<p class="mut">אין משימות רשומות ליום הזה.</p>'}
+    ${TK().length?`<div class="acts"><button class="btn bad sm" data-act="tasks-clear">מחיקת כל המשימות</button></div>`:''}</section>`;
+  return h;
+}
+
 /* ========= כוח מינימלי / סיכומים / דוחות ========= */
 const weekStart=t=>addDays(sod(t),-new Date(t).getDay());
 function lowWindows(a,b,mn){
@@ -844,7 +1002,7 @@ function importSheet(text){
     const r=classify(cur.label);
     return {id:uid(),sid,start:cur.start,end:cur.end,r,note:/^(יציאה|לא מגיע)$/.test(cur.label)?'':cur.label,tent:cur.tent};
   });
-  DB={v:1,minForce:DB.minForce||0,soldiers,events:evs,rotStart:dates[cols[0]],rotEnd:addDays(dates[cols[cols.length-1]],1)};
+  DB={v:1,tasks:[],minForce:DB.minForce||0,soldiers,events:evs,rotStart:dates[cols[0]],rotEnd:addDays(dates[cols[cols.length-1]],1)};
   save();
   S.from=sod(Date.now());S.day=sod(Date.now());
   return {n:soldiers.length,e:evs.length};
@@ -870,7 +1028,7 @@ function demo(){
   add(10,4,0,48,'leave','');
   add(11,5,8,18,'medical','',{tent:true});
   for(const s of soldiers)add(soldiers.indexOf(s),6,15,19,'duty','אירוע פלוגתי');
-  DB={v:1,minForce:DB.minForce||0,soldiers,events,rotStart:addDays(t0,-7),rotEnd:addDays(t0,60)};
+  DB={v:1,tasks:[],minForce:DB.minForce||0,soldiers,events,rotStart:addDays(t0,-7),rotEnd:addDays(t0,60)};
   save();
 }
 
@@ -887,7 +1045,7 @@ function summary(){
   for(const s of act()){const e=active(s.id,t);if(e)gone.push({s,e});else P++}
   gone.sort((a,b)=>endOf(a.e)-endOf(b.e));
   const d=new Date(t);
-  return `נוכחות מחלקה — יום ${WDS[d.getDay()]} ${dm(t)} ${hm(t)}\nנמצאים ${P} מתוך ${act().length}\n`+
+  return `נוכחות מחלקה — יום ${WDS[d.getDay()]} ${dm(t)} ${hm(t)}\nנמצאים ${P} מתוך ${act().length}\n`+taskSumLine(t)+
     (gone.length?'\nלא נמצאים:\n'+gone.map(({s,e})=>`• ${s.name} — ${rname(e)}${e.note?' ('+e.note+')':''}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtDT(e.end,t)}`).join('\n'):'\nכולם במקום');
 }
 function download(name,type,data){
@@ -950,6 +1108,11 @@ document.addEventListener('click',async ev=>{
     case 'copy-sum':{const txt=a.dataset.k==='d'?dailyText(S.sumDay??today0):weeklyText(S.sumWeek??weekStart(today0));toast(await copyText(txt)?'הסיכום הועתק':'לא הצלחתי להעתיק');break}
     case 'exp-stats':exportStats();break;
     case 'exp-days':exportDays();break;
+    case 'task':{const k=TK().find(x=>x.id===a.dataset.id);if(k)toast(`${sname(k.sid)} · ${KINDN[k.kind]}: ${k.post} · ${rng(k.start,k.end)}`);break}
+    case 'task-day-go':S.taskDay=addDays(S.taskDay??today0,+a.dataset.d);render();break;
+    case 'sched-cancel':S.sched=null;render();break;
+    case 'sched-apply':applySched();break;
+    case 'tasks-clear':if(confirm('למחוק את כל המשימות (סיורים ועמדות)?')){const ids=new Set(TK().map(k=>k.sid));DB.tasks=[];save();commit([...ids]);render()}break;
     case 'copy-summary':toast(await copyText(summary())?'הסיכום הועתק — אפשר להדביק בוואטסאפ':'לא הצלחתי להעתיק');break;
     case 'demo':if(!DB.soldiers.length||confirm('זה יחליף את כל הנתונים הקיימים. להמשיך?')){demo();S.tab='now';render()}break;
     case 'wipe':if(confirm('למחוק את כל החיילים וההיעדרויות? אי אפשר לבטל.')){DB={v:1,soldiers:[],events:[],rotStart:null,rotEnd:null};save();render()}break;
@@ -978,6 +1141,9 @@ document.addEventListener('change',ev=>{
   else if(t.id==='stRange'){S.stat.range=t.value;render()}
   else if(t.id==='stSort'){S.stat.sort=t.value;render()}
   else if(t.id==='stA'||t.id==='stB'){const a=$('#stA').value,b=$('#stB').value;if(a)S.stat.a=new Date(a+'T00:00').getTime();if(b)S.stat.b=addDays(new Date(b+'T00:00').getTime(),1);render()}
+  else if(t.id==='schedFile'&&t.files[0]){startSched(t.files[0]);t.value=''}
+  else if(t.dataset.schType!=null){S.sched.types[t.dataset.schType]=t.value;render()}
+  else if(t.dataset.schMap!=null){S.sched.map[t.dataset.schMap]=t.value;render()}
   else if(t.id==='minF'){DB.minForce=Math.max(0,+t.value||0);save();}
   else if(t.id==='sumD'&&t.value){S.sumDay=new Date(t.value+'T00:00').getTime();render()}
   else if(t.id==='sumW'&&t.value){S.sumWeek=weekStart(new Date(t.value+'T00:00').getTime());render()}

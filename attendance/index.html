@@ -524,9 +524,10 @@ function computeStats(a,b){
       for(const x of es)if(x.start<=m&&m<endOf(x)&&(!e||x.start>=e.start))e=x;
       if(e)r[REASONS[e.r]?e.r:'other']+=d;else present+=d;
     }
-    n=es.length;
-    RKEYS.forEach(k=>tot[k]+=r[k]);totPresent+=present;totAll+=b-a;
-    per.push({s,r,present,n,all:b-a});
+    n=es.filter(e=>e.r!=='leave').length;
+    const all=Math.max(0,b-a-r.leave);
+    RKEYS.forEach(k=>tot[k]+=r[k]);totPresent+=present;totAll+=all;
+    per.push({s,r,present,n,all});
   }
   return {per,tot,totPresent,totAll};
 }
@@ -534,9 +535,10 @@ function viewStats(){
   const [a,b]=statRange();
   const st=computeStats(a,b);
   const pct=(x,y)=>y?Math.round(x/y*100):0;
+  const rt=(q,w)=>w>0?q/w:1,SK=RKEYS.filter(k=>k!=='leave');
   const sorted=[...st.per];
-  if(S.stat.sort==='low')sorted.sort((x,y)=>x.present/x.all-y.present/y.all);
-  if(S.stat.sort==='high')sorted.sort((x,y)=>y.present/y.all-x.present/x.all);
+  if(S.stat.sort==='low')sorted.sort((x,y)=>rt(x.present,x.all)-rt(y.present,y.all));
+  if(S.stat.sort==='high')sorted.sort((x,y)=>rt(y.present,y.all)-rt(x.present,x.all));
   const absAll=st.totAll-st.totPresent;
   const R=S.stat.range;
   return `
@@ -548,23 +550,24 @@ function viewStats(){
       <span class="small mut">${dm(a)} – ${dm(b-1)}</span>
       <button class="btn sm" data-act="exp-stats">⬇ דוח (CSV)</button><button class="btn sm" data-act="exp-days">⬇ טבלת ימים (CSV)</button>
     </div>
+    <p class="small mut" style="margin:8px 0 0">ימי "יציאה" לא נספרים בחישוב: אלה ימים שבהם החייל לא אמור להיות במוצב.</p>
     <div class="kpi" style="margin-top:12px">
       <div><span class="mut small">נוכחות כללית של המחלקה</span><b>${pct(st.totPresent,st.totAll)}%</b></div>
       <div><span class="mut small">ממוצע חיילים במקום</span><b>${act().length?(st.totPresent/(b-a)).toFixed(1):0} <span class="mut" style="font-size:16px">/ ${act().length}</span></b></div>
       <div><span class="mut small">שעות היעדרות סה״כ</span><b>${Math.round(absAll/H).toLocaleString('he-IL')}</b></div>
     </div>
     <h3 style="margin:16px 0 8px;font-size:15px">למה לא נמצאים? (כל המחלקה)</h3>
-    <div class="stk">${RKEYS.map(k=>st.tot[k]?`<i style="width:${st.tot[k]/st.totAll*100}%;background:${REASONS[k].c}" title="${REASONS[k].n}"></i>`:'').join('')}</div>
-    <div class="legend" style="margin-top:8px">${RKEYS.filter(k=>st.tot[k]).map(k=>`<span><i class="dot" style="background:${REASONS[k].c}"></i> ${REASONS[k].n} <b>${pct(st.tot[k],st.totAll)}%</b> <span class="mut">(${Math.round(st.tot[k]/H)} שע׳)</span></span>`).join('')||'<span class="mut">אין היעדרויות בטווח</span>'}</div>
+    <div class="stk">${SK.map(k=>st.tot[k]&&st.totAll>0?`<i style="width:${st.tot[k]/st.totAll*100}%;background:${REASONS[k].c}" title="${REASONS[k].n}"></i>`:'').join('')}</div>
+    <div class="legend" style="margin-top:8px">${SK.filter(k=>st.tot[k]).map(k=>`<span><i class="dot" style="background:${REASONS[k].c}"></i> ${REASONS[k].n} <b>${pct(st.tot[k],st.totAll)}%</b> <span class="mut">(${Math.round(st.tot[k]/H)} שע׳)</span></span>`).join('')||'<span class="mut">אין היעדרויות בטווח</span>'}</div>
   </div>
   <div class="card" style="overflow-x:auto">
     <table class="s"><thead><tr><th>חייל</th><th>נוכחות</th><th>ימים במקום</th><th style="min-width:200px">סיבות היעדרות</th><th>פעמים</th></tr></thead><tbody>
     ${sorted.map(({s,r,present,n,all})=>{const p=pct(present,all);return `<tr>
       <td><b data-act="req" data-sid="${s.id}">${esc(s.name)}</b></td>
-      <td><span class="pct" style="color:${p>=75?'var(--ok)':p>=40?'var(--warn)':'var(--bad)'}">${p}%</span></td>
-      <td>${(present/864e5).toFixed(1)} <span class="mut small">/ ${(all/864e5).toFixed(0)}</span></td>
-      <td><div class="stk" title="${esc(RKEYS.filter(k=>r[k]).map(k=>REASONS[k].n+': '+fmtDur(r[k])).join('\n'))}">${RKEYS.map(k=>r[k]?`<i style="width:${r[k]/all*100}%;background:${REASONS[k].c}"></i>`:'').join('')}</div>
-        <div class="small mut" style="margin-top:3px">${RKEYS.filter(k=>r[k]).map(k=>REASONS[k].n+' '+fmtDur(r[k])).join(' · ')||'—'}</div></td>
+      <td><span class="pct" style="color:${all<=0?'var(--mut)':p>=75?'var(--ok)':p>=40?'var(--warn)':'var(--bad)'}">${all>0?p+'%':'—'}</span></td>
+      <td>${(present/864e5).toFixed(1)} <span class="mut small">/ ${(all/864e5).toFixed(0)}</span>${r.leave?`<div class="small mut">יציאה (לא נספר): ${fmtDur(r.leave)}</div>`:''}</td>
+      <td><div class="stk" title="${esc(SK.filter(k=>r[k]).map(k=>REASONS[k].n+': '+fmtDur(r[k])).join('\n'))}">${SK.map(k=>r[k]&&all>0?`<i style="width:${r[k]/all*100}%;background:${REASONS[k].c}"></i>`:'').join('')}</div>
+        <div class="small mut" style="margin-top:3px">${SK.filter(k=>r[k]).map(k=>REASONS[k].n+' '+fmtDur(r[k])).join(' · ')||'—'}</div></td>
       <td>${n}</td></tr>`}).join('')}
     </tbody></table>
   </div>`;
@@ -938,7 +941,7 @@ async function saveFile(name,data){
 }
 function exportStats(){
   const [a,b]=statRange(),st=computeStats(a,b),h=ms=>Math.round(ms/H*10)/10;
-  const rows=[['חייל','נוכחות %','שעות נוכח','שעות לא נוכח',...RKEYS.map(k=>REASONS[k].n+' (שעות)'),'מספר היעדרויות']];
+  const rows=[['חייל','נוכחות %','שעות נוכח','שעות לא נוכח',...RKEYS.map(k=>REASONS[k].n+(k==='leave'?' (לא נספר, שעות)':' (שעות)')),'מספר היעדרויות']];
   for(const {s,r,present,n,all} of st.per)rows.push([s.name,Math.round(present/all*100),h(present),h(all-present),...RKEYS.map(k=>h(r[k])),n]);
   rows.push(['סה״כ מחלקה',st.totAll?Math.round(st.totPresent/st.totAll*100):0,h(st.totPresent),h(st.totAll-st.totPresent),...RKEYS.map(k=>h(st.tot[k])),'']);
   saveFile(`attendance-report-${ymd(a)}_${ymd(b-1)}.csv`,'﻿'+rows.map(r=>r.map(csvq).join(',')).join('\n'));

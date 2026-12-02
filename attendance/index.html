@@ -723,8 +723,9 @@ function matchSoldiers(name){
   }
   return {list,exact};
 }
-const AL=()=>DB.aliases||(DB.aliases={});
-const CT=()=>DB.colTypes||(DB.colTypes={});
+const wr=o=>o&&!Object.isFrozen(o)?o:{...(o||{})};
+const AL=()=>DB.aliases=wr(DB.aliases);
+const CT=()=>DB.colTypes=wr(DB.colTypes);
 function colDefault(name,modelType){
   const k=normN(name);
   if(CT()[k])return CT()[k];
@@ -1173,6 +1174,8 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 
+window.addEventListener('unhandledrejection',e=>{toast('משהו השתבש: '+((e.reason&&e.reason.message)||e.reason||'שגיאה'))});
+window.addEventListener('error',e=>{toast('משהו השתבש: '+e.message)});
 /* שעון + רענון אוטומטי של "עכשיו" */
 function tick(){
   const d=new Date();

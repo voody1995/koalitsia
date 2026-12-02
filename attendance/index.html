@@ -164,7 +164,6 @@ a.btn{text-decoration:none;display:inline-block;color:inherit}
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </header>
 <main id="app"></main>
-<button class="btn pri fab" data-act="add" id="fab">＋ יציאה / היעדרות</button>
 <div class="modal" id="modal" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -271,7 +270,6 @@ const TABS=[['now','עכשיו'],['sched','שבצ״ק'],['day','יום לפי ש
 /* ========= רינדור ========= */
 function render(){
   $('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab" role="tab" aria-selected="${S.tab===k}" data-act="tab" data-v="${k}">${n}</button>`).join('');
-  $('#fab').hidden=S.tab==='set';
   const app=$('#app');
   if(!DB.soldiers.length&&S.tab!=='set'){app.innerHTML=emptyView();return}
   const v={now:viewNow,sched:viewSched,day:viewDay,days:viewDays,plan:viewPlan,sum:viewSum,stats:viewStats,set:viewSet}[S.tab];
@@ -1088,13 +1086,14 @@ async function copyText(txt){
     let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}
 }
 function summary(){
-  const t=S.at??Date.now();
-  const gone=[];let P=0;
-  for(const s of act()){const e=active(s.id,t);if(e)gone.push({s,e});else P++}
-  gone.sort((a,b)=>endOf(a.e)-endOf(b.e));
-  const d=new Date(t);
-  return `נוכחות מחלקה — יום ${WDS[d.getDay()]} ${dm(t)} ${hm(t)}\nנמצאים ${P} מתוך ${act().length}\n`+taskSumLine(t)+
-    (gone.length?'\nלא נמצאים:\n'+gone.map(({s,e})=>`• ${s.name} — ${rname(e)}${e.note?' ('+e.note+')':''}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtDT(e.end,t)}`).join('\n'):'\nכולם במקום');
+  const t=S.at??Date.now(),here=[],gone=[];
+  for(const s of act()){const e=active(s.id,t);if(e)gone.push({s,e});else here.push(s)}
+  gone.sort((x,y)=>endOf(x.e)-endOf(y.e));
+  const L=['נוכחים:',''];
+  if(here.length)here.forEach((s,i)=>L.push(`${i+1}. ${s.name}`));else L.push('אף אחד');
+  L.push('','לא נמצאים:','');
+  if(gone.length)gone.forEach(({s,e})=>L.push(`* ${s.name} - ${evLabel(e)}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtDT(e.end,t)}`));else L.push('אף אחד');
+  return L.join('\n');
 }
 function download(name,type,data){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);

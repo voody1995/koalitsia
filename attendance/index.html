@@ -159,7 +159,7 @@ a.btn{text-decoration:none;display:inline-block;color:inherit}
   <div class="top-in">
     <div class="logo">נוכחות מחלקה<small id="clock"></small></div>
     <div class="sp"></div>
-    <button class="btn sm" data-act="copy-summary" title="העתקת סיכום להודעה">📋 סיכום</button>
+    <a class="btn sm" data-act="copy-summary" id="sumBtn" target="_blank" rel="noopener" href="https://wa.me/" title="העתקת הסיכום ופתיחת וואטסאפ">📋 סיכום</a>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </header>
@@ -217,9 +217,9 @@ function fmtDT(t,now=Date.now()){
   return dm(t)+' '+hm(t);
 }
 function fmtS(t,now=Date.now()){
-  const dd=Math.round((sod(t)-sod(now))/864e5),h=hm(t);
-  const day=dd===0?'היום':dd===1?'מחר':dd===-1?'אתמול':Math.abs(dd)<=6?WDS[new Date(t).getDay()]:dm(t);
-  return h==='00:00'?day:day+' '+h;
+  const dd=Math.round((sod(t)-sod(now))/864e5),d=new Date(t),h=d.getHours(),m=d.getMinutes();
+  const day=dd===0?'היום':dd===1?'מחר':dd===-1?'אתמול':WD[d.getDay()]+(Math.abs(dd)>6?' ('+dm(t)+')':'');
+  return day+(h||m?' '+(m?h+':'+p2(m):h):'');
 }
 function fmtDur(ms){
   const h=Math.round(ms/H*10)/10;
@@ -1098,7 +1098,7 @@ function summary(){
   const L=['נוכחים:',''];
   if(here.length)here.forEach((s,i)=>L.push(`${i+1}. ${s.name}${soonTxt(s,t)}`));else L.push('אף אחד');
   L.push('','לא נמצאים:','');
-  if(gone.length)gone.forEach(({s,e})=>L.push(`* ${s.name} - ${e.r==='sector'?evLabel(e):(e.note||rname(e))}, יצא ${fmtS(e.start,t)}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtS(e.end,t)}`));else L.push('אף אחד');
+  if(gone.length)gone.forEach(({s,e})=>L.push(`* ${s.name} - ${e.r==='sector'?evLabel(e):(e.note||rname(e))}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtS(e.end,t)}`));else L.push('אף אחד');
   return L.join('\n');
 }
 function download(name,type,data){
@@ -1166,7 +1166,7 @@ document.addEventListener('click',async ev=>{
     case 'sched-cancel':S.sched=null;render();break;
     case 'sched-apply':applySched();break;
     case 'tasks-clear':if(confirm('למחוק את כל המשימות (סיורים ועמדות)?')){const ids=new Set(TK().map(k=>k.sid));DB.tasks=[];save();commit([...ids]);render()}break;
-    case 'copy-summary':toast(await copyText(summary())?'הסיכום הועתק — אפשר להדביק בוואטסאפ':'לא הצלחתי להעתיק');break;
+    case 'copy-summary':toast(await copyText(summary())?'הסיכום הועתק. בוחרים את הקבוצה בוואטסאפ':'וואטסאפ נפתח עם הסיכום');break;
     case 'demo':if(!DB.soldiers.length||confirm('זה יחליף את כל הנתונים הקיימים. להמשיך?')){demo();S.tab='now';render()}break;
     case 'wipe':if(confirm('למחוק את כל החיילים וההיעדרויות? אי אפשר לבטל.')){DB={v:1,soldiers:[],events:[],rotStart:null,rotEnd:null};save();render()}break;
     case 'export':download('attendance-'+ymd(Date.now())+'.json','application/json',JSON.stringify(DB));break;
@@ -1209,6 +1209,9 @@ document.addEventListener('change',ev=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+const wa=()=>{const b=$('#sumBtn');if(b)b.href='https://wa.me/?text='+encodeURIComponent(summary())};
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#sumBtn'))wa()},true);
+document.addEventListener('focusin',e=>{if(e.target.id==='sumBtn')wa()});
 
 window.addEventListener('unhandledrejection',e=>{toast('משהו השתבש: '+((e.reason&&e.reason.message)||e.reason||'שגיאה'))});
 window.addEventListener('error',e=>{toast('משהו השתבש: '+e.message)});

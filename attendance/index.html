@@ -216,6 +216,11 @@ function fmtDT(t,now=Date.now()){
   if(Math.abs(dd)<=6)return 'יום '+WDS[new Date(t).getDay()]+' '+hm(t);
   return dm(t)+' '+hm(t);
 }
+function fmtS(t,now=Date.now()){
+  const dd=Math.round((sod(t)-sod(now))/864e5),h=hm(t);
+  const day=dd===0?'היום':dd===1?'מחר':dd===-1?'אתמול':Math.abs(dd)<=6?WDS[new Date(t).getDay()]:dm(t);
+  return h==='00:00'?day:day+' '+h;
+}
 function fmtDur(ms){
   const h=Math.round(ms/H*10)/10;
   if(h<48)return (Number.isInteger(h)?h:h.toFixed(1))+' שע׳';
@@ -1085,7 +1090,7 @@ async function copyText(txt){
     const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
     let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}
 }
-const soonTxt=(s,t)=>{const n=(by()[s.id]||[]).filter(e=>e.start>t&&e.start-t<=36*H).sort((a,b)=>a.start-b.start)[0];return n?` (יוצא ${fmtDT(n.start,t)})`:''};
+const soonTxt=(s,t)=>{const n=(by()[s.id]||[]).filter(e=>e.start>t&&e.start-t<=36*H).sort((a,b)=>a.start-b.start)[0];return n?` (יוצא ${fmtS(n.start,t)}${n.end!=null?', חוזר '+fmtS(n.end,t):''})`:''};
 function summary(){
   const t=S.at??Date.now(),here=[],gone=[];
   for(const s of act()){const e=active(s.id,t);if(e)gone.push({s,e});else here.push(s)}
@@ -1093,7 +1098,7 @@ function summary(){
   const L=['נוכחים:',''];
   if(here.length)here.forEach((s,i)=>L.push(`${i+1}. ${s.name}${soonTxt(s,t)}`));else L.push('אף אחד');
   L.push('','לא נמצאים:','');
-  if(gone.length)gone.forEach(({s,e})=>L.push(`* ${s.name} - ${evLabel(e)}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtDT(e.end,t)}`));else L.push('אף אחד');
+  if(gone.length)gone.forEach(({s,e})=>L.push(`* ${s.name} - ${e.r==='sector'?evLabel(e):(e.note||rname(e))}, יצא ${fmtS(e.start,t)}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtS(e.end,t)}`));else L.push('אף אחד');
   return L.join('\n');
 }
 function download(name,type,data){

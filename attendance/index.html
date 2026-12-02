@@ -137,6 +137,9 @@ table.s th{font-size:12px;color:var(--mut);border-top:0}
 .sol{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .sol input{flex:1}
 [hidden]{display:none!important}
+.dt{display:flex;flex-direction:column;gap:6px}.dt select{width:100%}
+.dtt{display:flex;gap:6px;align-items:center;direction:ltr}.dtt select{flex:1;text-align:center}
+.dtgrid{display:grid;grid-template-columns:1fr;gap:4px}
 .dot.task{background:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.4)}
 .bar.task{background:#facc15;color:#422006}
 .txt{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px;font-family:inherit;font-size:14px;line-height:1.7;margin:10px 0;direction:rtl}
@@ -182,6 +185,29 @@ const dm=t=>{const d=new Date(t);return d.getDate()+'/'+(d.getMonth()+1)};
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const toInput=t=>ymd(t)+'T'+hm(t);
 const fromInput=v=>v?new Date(v).getTime():null;
+const floor10=t=>Math.floor(t/600000)*600000;
+const WDF=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+function dtHTML(id,ms,dis,def,from){
+  const t0=sod(Date.now()),has=ms!=null&&ms!=='',vd=has?sod(ms):null;
+  const base=from!=null?sod(from):addDays(t0,-14),lo=Math.min(base,vd??Infinity),hi=Math.max(addDays(base,from!=null?60:134),vd??-Infinity);
+  let opts=`<option value=""${has?'':' selected'}>— בחרו יום —</option>`;
+  for(let d=lo;d<=hi;d=addDays(d,1)){const n=Math.round((d-t0)/864e5),tag=n===0?' · היום':n===1?' · מחר':n===-1?' · אתמול':'';opts+=`<option value="${d}"${vd===d?' selected':''}>יום ${WDF[new Date(d).getDay()]} ${dm(d)}${tag}</option>`}
+  const ref=has?ms:(def??floor10(Date.now())),hh=new Date(ref).getHours(),mi=new Date(ref).getMinutes();
+  let ho='';for(let h=0;h<24;h++)ho+=`<option value="${h}"${h===hh?' selected':''}>${p2(h)}</option>`;
+  const mins=[0,10,20,30,40,50];if(!mins.includes(mi)){mins.push(mi);mins.sort((a,b)=>a-b)}
+  const mo=mins.map(m=>`<option value="${m}"${m===mi?' selected':''}>${p2(m)}</option>`).join('');
+  const d_=dis?' disabled':'';
+  return `<div class="dt" id="${id}" data-dt="${id}"><select class="dtd"${d_}>${opts}</select><span class="dtt"><select class="dth"${d_}>${ho}</select><b>:</b><select class="dtm"${d_}>${mo}</select></span></div>`;
+}
+function dtGet(id){const el=document.getElementById(id);if(!el)return null;const d=el.querySelector('.dtd').value;if(!d)return null;const x=new Date(+d);x.setHours(+el.querySelector('.dth').value,+el.querySelector('.dtm').value,0,0);return x.getTime()}
+function dtSet(id,ms){
+  const el=document.getElementById(id);if(!el)return;const x=new Date(ms),d=sod(ms),ds=el.querySelector('.dtd'),mm=el.querySelector('.dtm');
+  if(![...ds.options].some(o=>+o.value===d))ds.add(new Option(`יום ${WDF[x.getDay()]} ${dm(d)}`,d));
+  ds.value=d;el.querySelector('.dth').value=x.getHours();
+  if(![...mm.options].some(o=>+o.value===x.getMinutes()))mm.add(new Option(p2(x.getMinutes()),x.getMinutes()));
+  mm.value=x.getMinutes();
+}
+function dtDis(id,b){document.querySelectorAll('#'+id+' select').forEach(x=>x.disabled=b)}
 const floorMin=t=>Math.floor(t/60000)*60000;
 function fmtDT(t,now=Date.now()){
   const dd=Math.round((sod(t)-sod(now))/864e5);
@@ -282,7 +308,7 @@ function viewNow(){
       <div class="meter"><i style="width:${N?P/N*100:0}%"></i></div>
       <div class="row small mut" style="margin-top:10px">
         <span>בדיקת רגע אחר:</span>
-        <input type="datetime-local" id="atIn" value="${toInput(t)}">
+        ${dtHTML('atIn',t)}
         <button class="btn sm" data-act="at-set">הצג</button>
       </div>
     </div>
@@ -429,7 +455,7 @@ function viewDays(){
 
 /* ---------- תכנון ---------- */
 function planDefaults(){
-  if(S.plan.a==null){const n=floorMin(Date.now());S.plan.a=n;S.plan.b=n+4*H}
+  if(S.plan.a==null){const n=floor10(Date.now());S.plan.a=n;S.plan.b=n+4*H}
 }
 function viewPlan(){
   planDefaults();
@@ -445,9 +471,9 @@ function viewPlan(){
   return `
   <section class="card">
     <div class="hd"><h2>מי פנוי בטווח?</h2></div>
-    <div class="two">
-      <div><label class="f">מ־</label><input type="datetime-local" id="pa" value="${toInput(a)}"></div>
-      <div><label class="f">עד</label><input type="datetime-local" id="pb" value="${toInput(b)}"></div>
+    <div class="dtgrid">
+      <div><label class="f">מ־</label>${dtHTML('pa',a)}</div>
+      <div><label class="f">עד</label>${dtHTML('pb',b)}</div>
     </div>
     <div class="chips" style="margin-top:10px">${[[2,'+2 שע׳'],[4,'+4 שע׳'],[8,'+8 שע׳'],[24,'+יממה']].map(([x,l])=>`<button class="chip" data-act="plan-len" data-h="${x}">${l}</button>`).join('')}<button class="chip" data-act="plan-night">הלילה (22:00–07:00)</button></div>
     ${b>a?`<div class="grid2" style="margin-top:14px">
@@ -613,7 +639,7 @@ function viewSet(){
 
 /* ========= דיאלוג אירוע ========= */
 function openEvent(o={}){
-  const now=floorMin(Date.now());
+  const now=floor10(Date.now());
   const ed=o.id?DB.events.find(e=>e.id===o.id):null;
   const sel=new Set(ed?[ed.sid]:(o.sids||[]));
   const start=ed?ed.start:(o.start??now);
@@ -639,8 +665,8 @@ function openEvent(o={}){
     <label class="f">סיבה</label>
     <select id="evR" style="width:100%">${RKEYS.filter(k=>k!=='sector').map(k=>`<option value="${k}"${k===r?' selected':''}>${REASONS[k].n}</option>`).join('')}</select>
     </div>
-    <div class="two"><div><label class="f">שעת יציאה</label><input type="datetime-local" id="evA" value="${toInput(start)}"></div>
-    <div><label class="f">שעת חזרה</label><input type="datetime-local" id="evB" value="${endStr}"${open?' disabled':''}></div></div>
+    <div class="dtgrid"><div><label class="f">יציאה</label>${dtHTML('evA',start)}</div>
+    <div><label class="f">חזרה</label>${dtHTML('evB',(end==null||end==='')?null:end,open,start,start)}</div></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="evO"${open?' checked':''}> עוד לא ידוע מתי חוזר (נסגור עם "חזר")</label>
     <div class="chips" style="margin-top:8px" id="evQ">
       ${[['+2 שע׳','h2'],['+4 שע׳','h4'],['עד 20:00','e20'],['לילה → 07:00','n7'],['עד סוף היום','eod'],['יממה','d1']].map(([l,k])=>`<button class="chip" data-q="${k}">${l}</button>`).join('')}
@@ -662,7 +688,7 @@ function openEvent(o={}){
 function setKind(k){
   document.querySelectorAll('#evK .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));
   $('#evHome').hidden=k==='sector';$('#evNoteW').hidden=k==='sector';$('#evSec').hidden=k!=='sector';
-  if(k==='sector'&&!$('#evB').value){$('#evO').checked=true;$('#evB').disabled=true}
+  if(k==='sector'&&dtGet('evB')==null){$('#evO').checked=true;dtDis('evB',true)}
 }
 function openExit(sid){
   $('#modal').innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>${esc(sname(sid))} יוצא</h2>
@@ -673,9 +699,9 @@ function openExit(sid){
 }
 function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML=''}
 function saveEvent(id){
-  const a=fromInput($('#evA').value);
+  const a=dtGet('evA');
   const open=$('#evO').checked;
-  const b=open?null:fromInput($('#evB').value);
+  const b=open?null:dtGet('evB');
   if(a==null){toast('חסרה שעת יציאה');return}
   if(!open&&b==null){toast('חסרה שעת חזרה. אפשר לסמן "עוד לא ידוע"');return}
   if(!open&&b<=a){toast('שעת החזרה חייבת להיות אחרי היציאה');return}
@@ -691,7 +717,7 @@ function saveEvent(id){
   save();closeModal();render();toast('נשמר');
 }
 function quickEnd(k){
-  const a=fromInput($('#evA').value)??Date.now();let b;
+  const a=dtGet('evA')??Date.now();let b;
   const d=new Date(a);
   if(k==='h2')b=a+2*H;
   if(k==='h4')b=a+4*H;
@@ -699,7 +725,7 @@ function quickEnd(k){
   if(k==='n7'){const x=new Date(a);x.setHours(7,0,0,0);b=x.getTime()>a?x.getTime():addDays(x.getTime(),1)}
   if(k==='eod')b=addDays(sod(a),1);
   if(k==='d1')b=a+24*H;
-  $('#evO').checked=false;$('#evB').disabled=false;$('#evB').value=toInput(b);
+  $('#evO').checked=false;dtDis('evB',false);dtSet('evB',b);
 }
 
 /* ========= משימות / שבצ״ק ========= */
@@ -1087,8 +1113,8 @@ document.addEventListener('click',async ev=>{
     if(k==='none')document.querySelectorAll('#evS .chip').forEach(x=>x.setAttribute('aria-pressed','false'));
     if(k==='close')closeModal();
     if(k==='more'){$('#evSw').hidden=false;c.hidden=true}
-    if(k==='x-sector')openEvent({sids:[c.dataset.sid],kind:'sector',start:floorMin(Date.now()),open:true});
-    if(k==='x-home')openEvent({sids:[c.dataset.sid],kind:'home',start:floorMin(Date.now()),open:false,end:''});
+    if(k==='x-sector')openEvent({sids:[c.dataset.sid],kind:'sector',start:floor10(Date.now()),open:true});
+    if(k==='x-home')openEvent({sids:[c.dataset.sid],kind:'home',start:floor10(Date.now()),open:false,end:''});
     if(k==='save')saveEvent(c.dataset.id||'');
     if(k==='del'&&confirm('למחוק את ההיעדרות?')){DB.events=DB.events.filter(e=>e.id!==c.dataset.id);save();closeModal();render()}
     if(k==='back'){const e=DB.events.find(x=>x.id===c.dataset.id);e.end=Math.max(floorMin(Date.now()),e.start+60000);save();closeModal();render();toast('נרשמה חזרה')}
@@ -1107,14 +1133,14 @@ document.addEventListener('click',async ev=>{
   const act=a.dataset.act;
   switch(act){
     case 'tab':S.tab=a.dataset.v;render();window.scrollTo(0,0);break;
-    case 'add':openEvent({start:floorMin(Date.now()),open:true});break;
-    case 'add-all':openEvent({sids:act().map(s=>s.id),start:floorMin(Date.now()),open:false,end:floorMin(Date.now())+4*H});break;
+    case 'add':openEvent({start:floor10(Date.now()),open:true});break;
+    case 'add-all':openEvent({sids:act().map(s=>s.id),start:floor10(Date.now()),open:false,end:floor10(Date.now())+4*H});break;
     case 'exit':openExit(a.dataset.sid);break;
-    case 'req':openEvent({sids:[a.dataset.sid],kind:'home',start:floorMin(Date.now()),open:false,end:''});break;
+    case 'req':openEvent({sids:[a.dataset.sid],kind:'home',start:floor10(Date.now()),open:false,end:''});break;
     case 'pause-sol':{const ps=DB.soldiers.find(x=>x.id===a.dataset.sid);ps.paused=!ps.paused;save();render();toast(ps.paused?ps.name+' הושהה — לא נספר בכוח':ps.name+' חזר לכוח');break}
     case 'edit':ev.stopPropagation();openEvent({id:a.dataset.id});break;
     case 'back':{const e=DB.events.find(x=>x.id===a.dataset.id);e.end=Math.max(floorMin(Date.now()),e.start+60000);save();render();toast(sname(e.sid)+' חזר — '+hm(e.end));break}
-    case 'at-set':{const v=fromInput($('#atIn').value);if(v){S.at=v;render()}break}
+    case 'at-set':{const v=dtGet('atIn');if(v){S.at=v;render()}break}
     case 'at-now':S.at=null;render();break;
     case 'day-go':S.day=addDays(S.day,+a.dataset.d);render();break;
     case 'day-today':S.day=sod(Date.now());render();break;
@@ -1155,8 +1181,8 @@ document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.id==='dayIn'&&t.value){S.day=new Date(t.value+'T00:00').getTime();render()}
   else if(t.id==='spanSel'){S.span=+t.value;render()}
-  else if(t.id==='evO'){$('#evB').disabled=t.checked}
-  else if(t.id==='pa'||t.id==='pb'){const a=fromInput($('#pa').value),b=fromInput($('#pb').value);if(a)S.plan.a=a;if(b)S.plan.b=b;render()}
+  else if(t.id==='evO'){dtDis('evB',t.checked)}
+  else if(t.closest&&(t.closest('#pa')||t.closest('#pb'))){const a=dtGet('pa'),b=dtGet('pb');if(a)S.plan.a=a;if(b)S.plan.b=b;render()}
   else if(t.id==='pn'||t.id==='ph'||t.id==='pd'){S.plan.n=Math.max(1,+$('#pn').value||1);S.plan.h=Math.max(.5,+$('#ph').value||1);S.plan.days=Math.max(1,+$('#pd').value||7);render()}
   else if(t.id==='stRange'){S.stat.range=t.value;render()}
   else if(t.id==='stSort'){S.stat.sort=t.value;render()}

@@ -604,7 +604,7 @@ function viewSet(){
   return `
   <section class="card">
     <div class="hd"><h2>ייבוא מהגיליון (קו זיקים)</h2></div>
-    <p class="small mut" style="margin:0 0 8px">בגוגל שיטס: לפתוח את הלשונית <b>קו זיקים 26-27</b> ← קובץ ← הורדה ← <b>CSV</b>. אחר כך לבחור כאן את הקובץ. כל הסטטוסים שבגיליון (יציאה, חתונה, רופא…) יהפכו להיעדרויות של יום שלם, ואז אפשר לדייק שעות.</p>
+    <p class="small mut" style="margin:0 0 8px">בגוגל שיטס: לפתוח את הלשונית <b>קו זיקים 26-27</b> ← קובץ ← הורדה ← <b>CSV</b>. אחר כך לבחור כאן את הקובץ. כל הסטטוסים שבגיליון (חתונה, רופא…) יהפכו להיעדרויות של יום שלם, ואז אפשר לדייק שעות. "יציאה" מתחילה ב־14:00 ביום הראשון וחוזרת ב־10:00 ביום שאחרי היום האחרון.</p>
     <input type="file" id="csvFile" accept=".csv,text/csv">
     <p class="small mut">או להדביק את תוכן ה־CSV:</p>
     <textarea id="csvText" rows="3" placeholder="הדביקו כאן…"></textarea>
@@ -1046,7 +1046,8 @@ function importSheet(text){
   if(!soldiers.length)throw new Error('לא נמצאו חיילים בקובץ');
   const evs=events.map(({cur,sid})=>{
     const r=classify(cur.label);
-    return {id:uid(),sid,start:cur.start,end:cur.end,r,note:/^(יציאה|לא מגיע)$/.test(cur.label)?'':cur.label,tent:cur.tent};
+    const isL=cur.label==='יציאה',atH=(t,h)=>{const x=new Date(t);x.setHours(h,0,0,0);return x.getTime()};
+    return {id:uid(),sid,start:isL?atH(cur.start,14):cur.start,end:isL?atH(cur.end,10):cur.end,r,note:/^(יציאה|לא מגיע)$/.test(cur.label)?'':cur.label,tent:cur.tent};
   });
   DB={v:1,tasks:[],aliases:{},colTypes:DB.colTypes||{},minForce:DB.minForce||0,soldiers,events:evs,rotStart:dates[cols[0]],rotEnd:addDays(dates[cols[cols.length-1]],1)};
   save();

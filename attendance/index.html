@@ -1085,12 +1085,13 @@ async function copyText(txt){
     const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
     let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}
 }
+const soonTxt=(s,t)=>{const n=(by()[s.id]||[]).filter(e=>e.start>t&&e.start-t<=36*H).sort((a,b)=>a.start-b.start)[0];return n?` (יוצא ${fmtDT(n.start,t)})`:''};
 function summary(){
   const t=S.at??Date.now(),here=[],gone=[];
   for(const s of act()){const e=active(s.id,t);if(e)gone.push({s,e});else here.push(s)}
   gone.sort((x,y)=>endOf(x.e)-endOf(y.e));
   const L=['נוכחים:',''];
-  if(here.length)here.forEach((s,i)=>L.push(`${i+1}. ${s.name}`));else L.push('אף אחד');
+  if(here.length)here.forEach((s,i)=>L.push(`${i+1}. ${s.name}${soonTxt(s,t)}`));else L.push('אף אחד');
   L.push('','לא נמצאים:','');
   if(gone.length)gone.forEach(({s,e})=>L.push(`* ${s.name} - ${evLabel(e)}, ${e.end==null?'ללא שעת חזרה':'חוזר '+fmtDT(e.end,t)}`));else L.push('אף אחד');
   return L.join('\n');

@@ -11,6 +11,21 @@ public class Controller
     public bool IsActive => Schedule.ShouldNudge(Current, _clock(), _timerEndsAt);
     public event Action? StateChanged;
 
+    public HeartState State =>
+        !Current.Enabled ? HeartState.Off :
+        IsActive ? HeartState.Active : HeartState.WaitingForHours;
+
+    /// <summary>Time until the next automatic nudge; null unless the heart is Active.</summary>
+    public TimeSpan? NextNudgeIn
+    {
+        get
+        {
+            if (State != HeartState.Active) return null;
+            var left = TimeSpan.FromMinutes(Schedule.ClampInterval(Current.IntervalMinutes)) - (_clock() - _lastNudge);
+            return left < TimeSpan.Zero ? TimeSpan.Zero : left;
+        }
+    }
+
     public Controller(Settings s, IMouseNudger nudger, Func<DateTime> clock)
     {
         Current = s; _nudger = nudger; _clock = clock;

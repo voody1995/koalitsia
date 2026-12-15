@@ -68,3 +68,32 @@ public class ControllerNudgeNowTests
         Assert.Equal(1, f.Count);
     }
 }
+
+public class WorkdaySimulationTests
+{
+    class Fake : IMouseNudger { public List<DateTime> At = new(); public Func<DateTime> Clock = null!; public void Nudge() => At.Add(Clock()); }
+
+    [Fact] public void Full_workday_nudges_only_inside_hours_and_stops_at_timer()
+    {
+        // Monday 07:00 start; hours 08:00-12:00; every 10 min; timer 5h from enable (ends 12:00 anyway, tested separately below)
+        var now = new DateTime(2026, 12, 14, 7, 0, 0);
+        var f = new Fake { Clock = () => now };
+        var s = Settings.Defaults with { UseWorkingHours = true, WorkStart = new TimeOnly(8, 0), WorkEnd = new TimeOnly(12, 0), IntervalMinutes = 10 };
+        var c = new Controller(s, f, () => now);
+        for (int sec = 0; sec < 6 * 3600; sec++) { c.Tick(); now = now.AddSeconds(1); }
+        Assert.NotEmpty(f.At);
+        Assert.All(f.At, t => Assert.InRange(t.Hour, 8, 11));
+        Assert.Equal(24, f.At.Count);                 // 08:00..11:50 every 10 min
+        Assert.True(c.Current.Enabled);               // no timer set, still enabled
+    }
+
+    [Fact] public void Timer_of_one_hour_stops_after_six_nudges_and_stays_off()
+    {
+        var now = new DateTime(2026, 12, 14, 9, 0, 0);
+        var f = new Fake { Clock = () => now };
+        var c = new Controller(Settings.Defaults with { IntervalMinutes = 10, TimerMinutes = 60 }, f, () => now);
+        for (int sec = 0; sec < 3 * 3600; sec++) { c.Tick(); now = now.AddSeconds(1); }
+        Assert.Equal(5, f.At.Count);                  // 09:10..09:50; at 10:00 timer expires first
+        Assert.False(c.Current.Enabled); Assert.False(c.IsActive);
+    }
+}

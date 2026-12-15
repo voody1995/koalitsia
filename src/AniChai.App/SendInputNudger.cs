@@ -30,6 +30,12 @@ public class SendInputNudger : IMouseNudger
     [DllImport("user32.dll", SetLastError = true)]
     static extern uint SendInput(uint n, INPUT[] inputs, int size);
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct POINT { public int x, y; }
+
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+
     static void Send(INPUT i) => SendInput(1, new[] { i }, Marshal.SizeOf<INPUT>());
 
     static void Move(int dx) =>
@@ -40,9 +46,11 @@ public class SendInputNudger : IMouseNudger
 
     public void Nudge()
     {
+        GetCursorPos(out var origin);
         for (int i = 0; i < 5; i++) { Move(3); Thread.Sleep(20); }
         Thread.Sleep(100);
         for (int i = 0; i < 5; i++) { Move(-3); Thread.Sleep(20); }
+        SetCursorPos(origin.x, origin.y); // mouse acceleration can leave a small drift; restore exactly
         Key(VK_F15, 0);
         Thread.Sleep(30);
         Key(VK_F15, KEYEVENTF_KEYUP);

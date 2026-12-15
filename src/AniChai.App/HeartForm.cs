@@ -28,10 +28,9 @@ public class HeartForm : Form
         ShowInTaskbar = false;
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
-        int px = LogicalToDeviceUnits(LogicalSize);
-        ClientSize = new Size(px, px);
+        FixSize();
         Text = "אני חי!";
-        Location = StartLocation(c.Current, px);
+        Location = StartLocation(c.Current, PixelSize);
         _blend = TargetBlend;
 
         _tray = new NotifyIcon { Icon = HeartArt.TrayIcon(), Text = "אני חי!", Visible = true, ContextMenuStrip = new ContextMenuStrip() };
@@ -60,17 +59,29 @@ public class HeartForm : Form
         }
     }
 
+    // The window is exactly as big as the frame we present, so the frame size comes from the DPI,
+    // not from the form's own size (WinForms may adjust that while the handle is created).
+    int PixelSize => LogicalToDeviceUnits(LogicalSize);
+
+    // Pin the size: without min/max the OS applies its default minimum window size and moving the window could resize it.
+    void FixSize()
+    {
+        var s = new Size(PixelSize, PixelSize);
+        MinimumSize = MaximumSize = s;
+        ClientSize = s;
+    }
+
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        FixSize();
         RenderFrame(force: true);
     }
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
     {
         base.OnDpiChanged(e);
-        int px = LogicalToDeviceUnits(LogicalSize);
-        ClientSize = new Size(px, px);
+        FixSize();
         RenderFrame(force: true);
     }
 
@@ -161,7 +172,7 @@ public class HeartForm : Form
     void RenderFrame(bool force = false)
     {
         if (!IsHandleCreated) return;
-        int px = ClientSize.Width;
+        int px = PixelSize;
         float grow = 1f + 0.08f * _hoverAmt;
         float pulse = (float)Heartbeat.Pulse(Environment.TickCount64 / 1000.0);
         float activeScale = (0.86f + 0.12f * pulse) * grow;
@@ -172,25 +183,40 @@ public class HeartForm : Form
         if (!force && key == _lastFrameKey) return;
         _lastFrameKey = key;
 
-        using var frame = Compose(px, activeScale, offScale);
-        LayeredWindow.Present(this, frame);
-    }
-
-    Bitmap Compose(int px, float activeScale, float offScale)
-    {
-        if (_blend >= 0.999f) return HeartArt.Render(px, activeScale, true);
-        if (_blend <= 0.001f) return HeartArt.Render(px, offScale, false);
+        if (_blend >= 0.999f) { LayeredWindow.Present(this, Frame(px, activeScale, true)); return; }
+        if (_blend <= 0.001f) { LayeredWindow.Present(this, Frame(px, offScale, false)); return; }
 
         // Mid-transition: fade the active heart in over the off heart.
-        using var off = HeartArt.Render(px, offScale, false);
-        using var on = HeartArt.Render(px, activeScale, true);
-        var mix = new Bitmap(px, px, PixelFormat.Format32bppPArgb);
-        using var g = Graphics.FromImage(mix);
-        g.DrawImage(off, 0, 0);
-        using var ia = new ImageAttributes();
-        ia.SetColorMatrix(new ColorMatrix { Matrix33 = _blend });
-        g.DrawImage(on, new Rectangle(0, 0, px, px), 0, 0, px, px, GraphicsUnit.Pixel, ia);
-        return mix;
+        using var mix = new Bitmap(px, px, PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(mix))
+        {
+            g.DrawImage(Frame(px, offScale, false), 0, 0);
+            using var ia = new ImageAttributes();
+            ia.SetColorMatrix(new ColorMatrix { Matrix33 = _blend });
+            g.DrawImage(Frame(px, activeScale, true), new Rectangle(0, 0, px, px), 0, 0, px, px, GraphicsUnit.Pixel, ia);
+        }
+        LayeredWindow.Present(this, mix);
+    }
+
+    // The heartbeat sweeps through the same few dozen sizes every cycle, so frames are drawn once and reused.
+    readonly Dictionary<(int px, int q, bool active), Bitmap> _frames = new();
+
+    Bitmap Frame(int px, float scale, bool active)
+    {
+        int q = (int)Math.Round(scale * 400);
+        if (!_frames.TryGetValue((px, q, active), out var bmp))
+        {
+            if (_frames.Count > 300) ClearFrames();
+            bmp = HeartArt.Render(px, q / 400f, active);
+            _frames[(px, q, active)] = bmp;
+        }
+        return bmp;
+    }
+
+    void ClearFrames()
+    {
+        foreach (var b in _frames.Values) b.Dispose();
+        _frames.Clear();
     }
 
     protected override void Dispose(bool disposing)
@@ -199,6 +225,7 @@ public class HeartForm : Form
         {
             _tick.Dispose(); _anim.Dispose(); _tip.Dispose();
             _tray.Icon?.Dispose(); _tray.Dispose();
+            ClearFrames();
         }
         base.Dispose(disposing);
     }

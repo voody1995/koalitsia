@@ -92,7 +92,7 @@ public class HeartForm : Form
     void OpenSettings()
     {
         if (_settings is { IsDisposed: false }) { _settings.Activate(); return; }
-        _settings = new SettingsForm(_c.Current, _c.NudgeNow);
+        _settings = new SettingsForm(_c.Current, _c.NudgeNow, () => StatusFormatter.Describe(_c.State, _c.NextNudgeIn));
         _settings.Saved += s => _c.Apply(s with { HeartX = Left, HeartY = Top });
         _settings.Show();
     }

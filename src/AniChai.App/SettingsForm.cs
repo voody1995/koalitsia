@@ -19,7 +19,7 @@ public class SettingsForm : Form
 
     static DateTimePicker Picker() => new() { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 70, RightToLeft = RightToLeft.No };
 
-    public SettingsForm(Settings s)
+    public SettingsForm(Settings s, Action onTest)
     {
         _orig = s;
         Text = "אני חי! – הגדרות";
@@ -40,7 +40,9 @@ public class SettingsForm : Form
         var cancel = new Button { Text = "בטל", DialogResult = DialogResult.Cancel, AutoSize = true };
         ok.Click += (_, _) => { Saved?.Invoke(Collect()); Close(); };
         cancel.Click += (_, _) => Close();
-        root.Controls.Add(Row(ok, cancel));
+        var test = new Button { Text = "בדוק עכשיו", AutoSize = true };
+        test.Click += (_, _) => onTest();
+        root.Controls.Add(Row(ok, cancel, test));
         Controls.Add(root);
         AcceptButton = ok; CancelButton = cancel;
 

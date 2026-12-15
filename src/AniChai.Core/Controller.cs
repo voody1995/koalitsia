@@ -31,6 +31,9 @@ public class Controller
         StateChanged?.Invoke();
     }
 
+    /// <summary>Manual test: nudge right now, regardless of schedule.</summary>
+    public void NudgeNow() => _nudger.Nudge();
+
     public void Tick()
     {
         var now = _clock();

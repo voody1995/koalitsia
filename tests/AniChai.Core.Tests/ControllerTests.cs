@@ -55,3 +55,16 @@ public class ControllerTests
         adv(TimeSpan.FromHours(1)); c.Tick(); Assert.Equal(0, f.Count); Assert.False(c.IsActive);
     }
 }
+
+public class ControllerNudgeNowTests
+{
+    class Fake : IMouseNudger { public int Count; public void Nudge() => Count++; }
+
+    [Fact] public void NudgeNow_nudges_immediately_even_when_disabled()
+    {
+        var f = new Fake();
+        var c = new Controller(Settings.Defaults with { Enabled = false }, f, () => DateTime.Now);
+        c.NudgeNow();
+        Assert.Equal(1, f.Count);
+    }
+}

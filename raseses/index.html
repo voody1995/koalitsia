@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קורס רססים</title>
+<meta name="claude:search" content="ערכת לימוד אינטראקטיבית בעברית לקראת קורס רססים של שה״מ ולעבודה עם רחפן ריסוס אגראס T100. כוללת סימולטור ריסוס עם גובה, מהירות, רוח וספיקה, מחשבון תערובת ומיכל, טבלת דרגות רעילות ותווית תכשיר, פרקי רחף, שאריות, בטיחות ורגולציה ישראלית, צ'קליסט לפני טיסה ומבחן תרגול. דומה לחוברת הדרכה חקלאית או למדריך שדה.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f4f1e7,#0c1711);
+  --ink:light-dark(#15241b,#e9e5d8);
+  --soft:light-dark(#5c6a5f,#9fab9f);
+  --deep:light-dark(#14432c,#071009);
+  --ondeep:#f1efe4;
+  --green:light-dark(#14432c,#8ed6a6);
+  --line:light-dark(#d6d0bd,#263a2c);
+  --card:light-dark(#fbf9f3,#122017);
+  --red:light-dark(#c42a1c,#ff7a68);
+  --redflat:#c42a1c;
+  --amber:light-dark(#9a6500,#f0b84b);
+  --okbg:light-dark(#e3eee2,#13301f);
+  --warnbg:light-dark(#faeedb,#36270f);
+  --badbg:light-dark(#f9e2df,#3a1613);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Assistant,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,h4{font-family:Heebo,system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,54px);font-weight:900;letter-spacing:-.5px}
+h2{font-size:clamp(25px,3.6vw,36px);font-weight:800;margin-bottom:10px}
+h3{font-size:19px;font-weight:700;margin-bottom:6px}
+h4{font-size:16px;font-weight:700}
+p{margin:.55em 0}
+a{color:inherit}
+.band{padding-block:clamp(30px,4.5vw,66px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.dark{background:var(--deep);color:var(--ondeep)}
+.dark .soft,.dark p.soft{color:#b3c6b6}
+.soft{color:var(--soft)}
+.lede{font-size:clamp(17px,2vw,20px);max-width:62ch}
+pre,.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere;font-size:.92em;background:light-dark(#e9e5d6,#1b2b20);padding:1px 5px;border-radius:4px}
+html{scroll-padding-top:60px}
+/* nav */
+nav{position:sticky;top:0;z-index:9;background:var(--deep);border-bottom:1px solid #1d5338}
+nav .scroll{display:flex;gap:4px;padding:7px max(4vw,12px);max-width:1240px;margin:0 auto}
+nav a{flex:none;color:#cfe3d2;text-decoration:none;font:600 14px/1 Assistant;padding:9px 11px;border-radius:999px;white-space:nowrap}
+nav a:hover,nav a:focus-visible{background:#1d5338;color:#fff}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:34px}}
+.eyebrow{font:700 14px/1.4 Assistant;color:#8fd6a7;margin-bottom:12px}
+.stage{background:#081b10;border:1px solid #1d5338;border-radius:14px;padding:12px}
+svg{display:block;width:100%;height:auto;direction:ltr;overflow:hidden}
+/* controls */
+.ctl{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px}
+.ctl label{display:block;font:600 13px/1.3 Assistant;margin-bottom:6px}
+.ctl .v{font-family:Heebo;font-weight:800;font-size:17px}
+input[type=range]{width:100%;height:30px;margin:0;accent-color:#3fae72;background:transparent}
+input[type=number],select{width:100%;font:16px Assistant;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+button{font:700 15px Assistant;padding:11px 16px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--green)}
+:focus-visible{outline:3px solid #3fae72;outline-offset:2px}
+/* readouts */
+.out{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:14px}
+.out div{background:#0e2d1c;border-radius:10px;padding:11px 13px}
+.out b{display:block;font:800 26px/1.1 Heebo;color:#9fe3b6}
+.out span{font-size:13px;color:#aec5b2}
+.flags{margin-top:12px;display:grid;gap:7px}
+.flag{padding:9px 12px;border-radius:9px;font-size:14.5px;font-weight:600;display:flex;gap:9px;align-items:flex-start}
+.f-ok{background:#11351f;color:#9fe3b6}.f-warn{background:#3b2a0c;color:#f4cd7e}.f-bad{background:#43150f;color:#ffa294}
+.flag .t{font-family:Heebo;font-weight:800;flex:none}
+/* cards */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card p{font-size:15.5px}
+.num{font:800 34px/1 Heebo;color:var(--green)}
+.k{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15.5px}
+.k:last-child{border:0}
+.k b{font-family:Heebo;text-align:end}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Heebo;font-weight:700;font-size:14px}
+.tox td:first-child{font-weight:700}
+.sw{display:inline-block;width:13px;height:13px;border-radius:3px;margin-left:7px;vertical-align:-1px;border:1px solid #0003}
+ul{padding-inline-start:20px;margin:.5em 0}
+li{margin:.3em 0;font-size:15.5px}
+.note{font-size:13.5px;color:var(--soft)}
+.tag{display:inline-block;font:700 12px Assistant;padding:3px 8px;border-radius:999px;background:light-dark(#e6e1cf,#1d2e22);color:var(--soft)}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:15.5px;cursor:pointer}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:#2e7d52}
+.chk.done{opacity:.5;text-decoration:line-through}
+.bar{height:10px;border-radius:999px;background:light-dark(#e2ddcb,#1d2e22);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.q{border:1px solid var(--line);border-radius:12px;padding:15px 17px;background:var(--card);margin-bottom:12px}
+.q .opts{display:grid;gap:7px;margin-top:10px}
+.q .opts button{text-align:start;width:100%;font-weight:600}
+.q .opts button.right{background:var(--okbg);border-color:#2e7d52}
+.q .opts button.wrong{background:var(--badbg);border-color:var(--red)}
+.q .exp{margin-top:10px;font-size:14.5px;background:light-dark(#efece0,#16271c);padding:10px 12px;border-radius:8px}
+.hot{background:var(--warnbg);border-inline-start:4px solid var(--amber);padding:12px 15px;border-radius:0 9px 9px 0}
+.danger{background:var(--badbg);border-inline-start:4px solid var(--redflat);padding:12px 15px;border-radius:0 9px 9px 0}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);margin:8px 0}
+summary{font-family:Heebo;font-weight:700;cursor:pointer}
+@media(max-width:600px){
+ table{font-size:13.5px}
+ .stack thead{display:none}
+ .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}
+ .stack td:empty{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav><div class="scroll">
+<a href="#sim">סימולטור</a><a href="#mix">מחשבון תערובת</a><a href="#tox">טוקסיקולוגיה</a><a href="#label">התווית</a><a href="#drift">רחף</a><a href="#apply">עקרונות יישום</a><a href="#residue">שאריות</a><a href="#law">חוק ובטיחות</a><a href="#t100">T100</a><a href="#check">צ׳קליסט</a><a href="#quiz">מבחן תרגול</a><a href="#terms">מילון</a>
+</div></nav>
+
+<header class="band dark">
+<div class="wrap hero">
+  <div>
+    <div class="eyebrow">עקרונות יישום חומרי הדברה (לרססים) · שה״מ, משרד החקלאות · שלושה מפגשים ב׳זום׳</div>
+    <h1>כל ריסוס הוא שלושה מספרים: כמה, לאן, ומה נשאר באוויר</h1>
+    <p class="lede soft" style="margin-top:14px">ערכת לימוד לקראת הקורס ולקראת העבודה עם אגראס T100. הזיזו את המחוונים ותראו איך גובה, מהירות ורוח משנים את נפח התרסיס לדונם, את קצב העבודה ואת הסיכון לרחף — ואיפה החוק הישראלי עוצר אתכם.</p>
+    <p class="note" style="color:#9ab59e;margin-top:14px">המחייב תמיד הוא תווית התכשיר והוראות הרשות. הדף הזה הוא חומר לימוד, לא היתר ולא תחליף לתווית.</p>
+  </div>
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 820 390" dir="ltr" role="img" aria-label="סכמת ריסוס: רחפן מעל שדה, מניפת תרסיס, רוח ומבנה בקצה החלקה"></svg>
+    <div class="ctl" id="simctl"></div>
+    <div class="out" id="simout"></div>
+    <div class="flags" id="simflags"></div>
+    <p class="note" style="color:#8ca690;margin:10px 0 2px">סכמה להמחשה — פרופורציות הציור אינן מדידה. המספרים מחושבים בנוסחת נפח תרסיס התקנית; הדגלים נבדקים מול ערכי התקנות והמדריך של DJI.</p>
+  </div>
+</div>
+</header>
+
+<section class="band" id="course">
+<div class="wrap">
+<h2>מה בדיוק ילמדו בקורס</h2>
+<p class="lede">ששת הנושאים שבהזמנה, וליד כל אחד מה שכדאי להגיע איתו ידוע מראש. הקורס כללי — לא מתמקד בגידול מסוים — ולכן רוב הדוגמאות בדף נשענות על החוק, על התווית ועל המכונה.</p>
+<div class="grid" id="topics" style="margin-top:18px"></div>
+<div class="card" style="margin-top:16px">
+  <h3>הפרטים מההזמנה</h3>
+  <div class="k"><span>מועדים</span><b>22–24.2.27, ימים ב׳–ד׳, בזום</b></div>
+  <div class="k"><span>שעות</span><b>מפגש 1: 08:45–14:00 · מפגשים 2–3: 08:45–13:00</b></div>
+  <div class="k"><span>עלות</span><b>245 ₪ עד 8.2.27 · 355 ₪ מ־9.2.27</b></div>
+  <div class="k"><span>תנאי לתעודה</span><b>נוכחות מלאה בשלושת המפגשים + ציון ׳עובר׳ במבחן קצר בסוף</b></div>
+  <div class="k"><span>טכני</span><b>חובה מחשב (לא נייד) ומצלמה פתוחה; הנוכחות נבדקת כמה פעמים ביום</b></div>
+  <div class="k"><span>פתיחה</span><b>מותנית ב־20 נרשמים לפחות</b></div>
+  <p class="note" style="margin-top:10px">ההזמנה שבידיכם היא למחזור פברואר 2027. אם הקורס שאתם נרשמים אליו קרוב יותר, בדקו מול שה״מ שהפרטים זהים.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="mix" style="background:light-dark(#ece8da,#101d15)">
+<div class="wrap">
+<h2>מחשבון תערובת ומיכל</h2>
+<p class="lede">הטעות הנפוצה ביותר בריסוס היא חישוב מינון לפי המיכל במקום לפי השטח. המינון שבתווית הוא תמיד לדונם (או להקטר) — לא לליטר מים. הזינו שטח, מינון ונפח תרסיס, וקבלו כמה תכשיר נכנס לכל מילוי.</p>
+<div class="grid" style="margin-top:18px">
+  <div class="card">
+    <div class="ctl" id="mixctl" style="margin-top:0"></div>
+  </div>
+  <div class="card">
+    <h3>התוצאה</h3>
+    <div id="mixout"></div>
+  </div>
+  <div class="card">
+    <h3>סדר הפעולות בהכנת התרסיס</h3>
+    <ol style="padding-inline-start:20px;font-size:15.5px">
+      <li>ציוד מגן לפני פתיחת האריזה — כפפות, משקפי מגן, בגד ארוך.</li>
+      <li>ממלאים את המיכל במחצית המים הנקיים.</li>
+      <li>מוסיפים את התכשיר למים — לא מים על תכשיר מרוכז.</li>
+      <li>שוטפים את מדיד/אריזה שלוש פעמים ויוצקים את מי השטיפה למיכל.</li>
+      <li>משלימים מים תוך ערבול, ומסננים לפני המיכל כדי לא לסתום את המסננת.</li>
+      <li>מתכננים את הכמות כך שלא יישארו עודפים.</li>
+    </ol>
+    <p class="note">DJI: להשתמש במים נקיים ללא מינרלים, לסנן את התערובת לפני היציקה למיכל, ולנקות את הציוד אחרי הערבול כי שאריות ונתזים מגרים את העור.</p>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band" id="tox">
+<div class="wrap">
+<h2>טוקסיקולוגיה: המינון עושה את הרעל</h2>
+<p class="lede">רעילות נמדדת ב־LD50 — המנה שהורגת מחצית מאוכלוסיית חיות הניסוי, במיליגרם חומר לקילוגרם משקל גוף. ככל שהמספר <b>קטן</b> יותר, החומר רעיל יותר. לפי זה מסווגים את התכשירים לדרגות, והדרגה מופיעה על התווית.</p>
+<div class="grid" style="margin-top:18px">
+  <div class="card">
+    <h3>דרגות הרעילות על התווית</h3>
+    <div class="scroll"><table class="tox stack">
+      <thead><tr><th>דרגה</th><th>משמעות</th><th>מה זה אומר בשטח</th></tr></thead>
+      <tbody id="toxrows"></tbody>
+    </table></div>
+    <p class="note">הסיווג מוצג על תווית התכשיר ומסודר מ־I (הרעיל ביותר) ל־IV. את הדרגה והצבע המדויקים של תכשיר מסוים קוראים על התווית עצמה — אל תסתמכו על הזיכרון מתכשיר דומה.</p>
+  </div>
+  <div class="card">
+    <h3>ארבע דרכי חדירה לגוף</h3>
+    <div class="k"><span>דרך העור <b class="soft" style="font-weight:400">— הדרך השכיחה ביותר בריסוס</b></span><b>מגע, נתז, בגד ספוג</b></div>
+    <div class="k"><span>דרך הנשימה</span><b>ערפל תרסיס, אבקות, אדים</b></div>
+    <div class="k"><span>דרך הפה</span><b>אכילה/עישון בשדה, העברה מהיד</b></div>
+    <div class="k"><span>דרך העיניים</span><b>נתז בזמן ערבול ומילוי</b></div>
+    <p style="margin-top:12px">העור קולט יותר באזורים חמים ולחים — מפשעה, בית שחי, קרקפת. לכן בגד עבודה יבש וכפפות בלתי חדירות שווים יותר ממסכה במרבית אירועי החשיפה בריסוס.</p>
+  </div>
+  <div class="card">
+    <h3>זרחנים אורגניים וקרבמטים</h3>
+    <p>שתי הקבוצות מעכבות את האנזים כולינאסטרז, שמפרק אצטילכולין בסינפסה. בלעדיו הגירוי העצבי לא נפסק — ומכאן כל תמונת ההרעלה.</p>
+    <h4 style="margin-top:10px">סימני אזהרה מוקדמים</h4>
+    <p>כאב ראש, בחילה, הזעה, ריור, אישונים מכווצים (מיוזיס), טשטוש ראייה, כיווץ שרירים, חולשה. התקדמות: הקאות, שלשול, קוצר נשימה, בלבול, פרכוסים.</p>
+    <div class="hot" style="margin-top:10px">כל סימן כזה במהלך יום ריסוס או אחריו — מפסיקים לעבוד, מתפשטים משירוקת ושוטפים, ופונים לטיפול רפואי עם שם התכשיר והתווית ביד.</div>
+  </div>
+</div>
+<div class="grid" style="margin-top:16px">
+  <div class="card">
+    <h3>עזרה ראשונה</h3>
+    <div class="k"><span>מגע בעור</span><b>הסרת בגדים, שטיפה 15–20 דק׳ במים וסבון</b></div>
+    <div class="k"><span>עיניים</span><b>שטיפה רצופה 15 דק׳, עפעף פתוח</b></div>
+    <div class="k"><span>שאיפה</span><b>אוויר צח, מנוחה, מעקב נשימה</b></div>
+    <div class="k"><span>בליעה</span><b>לא לגרום להקאה; להתקשר לייעוץ מיידי</b></div>
+    <p style="margin-top:10px">לוקחים את התווית או את האריזה לבית החולים — הטיפול נקבע לפי החומר הפעיל.</p>
+  </div>
+  <div class="card" style="border-color:var(--redflat);border-width:2px">
+    <h3>טלפונים</h3>
+    <div class="k"><span>מד״א</span><b style="font-size:22px">101</b></div>
+    <div class="k"><span>המרכז הארצי למידע בהרעלות, רמב״ם (24/7)</span><b style="font-size:22px">04-7771900</b></div>
+    <div class="k"><span>מוקד סביבה — אירוע חומ״ס</span><b style="font-size:22px">*6911</b></div>
+    <p class="note">מספר מרכז ההרעלות מופיע בפרסומי משרד הבריאות. ודאו שהוא שמור בטלפון לפני היום הראשון בשדה.</p>
+  </div>
+  <div class="card">
+    <h3>רעילות חריפה מול כרונית</h3>
+    <p><b>חריפה</b> — חשיפה אחת, תגובה בתוך שעות. זו שמופיעה ב־LD50 ובדרגת התווית.</p>
+    <p><b>כרונית</b> — חשיפות קטנות חוזרות לאורך עונה. לא מרגישים אותה ביום אחד, והיא הסיבה שהמעקב הרפואי בעונת היישום הוא תקופתי ולא רק אחרי אירוע.</p>
+    <p class="note">בדיקת כולינאסטרז היא בדיוק הכלי לזה: היא מודדת ירידה מצטברת מול הבסיס האישי שלכם, גם בלי תסמינים.</p>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band" id="label" style="background:light-dark(#ece8da,#101d15)">
+<div class="wrap">
+<h2>התווית היא המסמך המחייב</h2>
+<p class="lede">שימוש בניגוד להוראות התווית אסור. לחצו על חלקי התווית כדי לראות מה כל שדה אומר ומה הטעות השכיחה סביבו.</p>
+<div class="grid" style="margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+  <div class="card" style="padding:12px">
+    <svg id="lbl" viewBox="0 0 420 520" dir="ltr" role="group" aria-label="תווית תכשיר הדברה סכמטית, לחיצה על שדה מציגה הסבר"></svg>
+  </div>
+  <div class="card" id="lblinfo" aria-live="polite"></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="drift">
+<div class="wrap">
+<h2>רחף: מה שלא נחת על היעד</h2>
+<p class="lede">רחף הוא התנועה של טיפות אל מחוץ לשטח המטופל. הוא גם נזק לשכנים ולסביבה וגם חוסר יעילות — חומר ששילמתם עליו ולא הדביר כלום. גודל הטיפה הוא המשתנה החזק ביותר שבשליטתכם.</p>
+
+<div class="grid" style="margin-top:18px">
+  <div class="card" style="grid-column:1/-1">
+    <h3>גודל טיפה: הפשרה המרכזית</h3>
+    <div class="ctl" id="dropctl" style="grid-template-columns:minmax(0,1fr)"></div>
+    <svg id="dropsvg" viewBox="0 0 820 180" dir="ltr" role="img" aria-label="השוואת גודל טיפה: כיסוי מול נטיית רחף"></svg>
+    <div id="dropout" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
+  </div>
+</div>
+
+<div class="grid" style="margin-top:16px">
+  <div class="card">
+    <h3>מה מגדיל רחף</h3>
+    <ul>
+      <li>טיפות עדינות — שטח פנים גדול ביחס למסה, נופלות לאט ומתאדות.</li>
+      <li>רוח חזקה, ובעיקר רוח לכיוון מטרה רגישה.</li>
+      <li>גובה טיסה גבוה — לטיפה יש יותר זמן באוויר.</li>
+      <li>מהירות טיסה גבוהה — מערבולת חזקה יותר מאחורי הרחפן.</li>
+      <li>חום גבוה ולחות נמוכה — אידוי מקטין טיפות תוך כדי נפילה.</li>
+      <li>אינברסיה — היפוך טמפרטורות שמשאיר ענן טיפות תלוי באוויר.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>אינברסיה — איך מזהים בשטח</h3>
+    <p>בלילה ובשעות הבוקר המוקדמות הקרקע מתקררת, שכבת אוויר קרה נלכדת מתחת לאוויר חם, והאוויר כמעט לא מתערבב אנכית. טיפות עדינות נשארות תלויות ונודדות הצידה למרחק גדול.</p>
+    <h4 style="margin-top:8px">סימנים</h4>
+    <ul>
+      <li>רוח רפה מאוד אך לא אפס — בדרך כלל מתחת ל־1.5 מ׳/ש׳.</li>
+      <li>עשן או אבק שנשארים שטוחים ונמרחים לצדדים במקום לעלות.</li>
+      <li>טל כבד, ערפל נמוך, ריחות רחוקים שנשמעים קרוב.</li>
+      <li>לילה בהיר ורגוע אחרי יום חם.</li>
+    </ul>
+    <p class="note">רוח רפה אינה סימן לתנאי ריסוס טובים. היא אחד התנאים המסוכנים ביותר.</p>
+  </div>
+  <div class="card">
+    <h3>מה מקטין רחף</h3>
+    <ul>
+      <li>לרסס בטיפות גסות יותר כשהיעד מאפשר זאת.</li>
+      <li>לטוס נמוך ככל שהבטיחות והשטח מאפשרים.</li>
+      <li>להאט — פחות מערבולת, יותר אחידות.</li>
+      <li>לעבוד כשהרוח נושבת <b>מכיוון</b> המטרה הרגישה, לא אליה.</li>
+      <li>להשאיר רצועת חיץ לא מרוססת בצד המועד לרחף.</li>
+      <li>להתחיל את המעבר הראשון בצד התחתי־רוח של השכן.</li>
+    </ul>
+    <p class="note">DJI ממליצים לרסס ברוח מתחת ל־6 מ׳/ש׳, ומתחת ל־3 מ׳/ש׳ בקוטלי עשבים, קוטלי פטריות וקוטלי חרקים הנוטים לרחף ועלולים לגרום פיטוטוקסיות.</p>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band" id="apply" style="background:light-dark(#ece8da,#101d15)">
+<div class="wrap">
+<h2>עקרונות יישום: כיול, לא הערכה</h2>
+<div class="grid" style="margin-top:14px">
+  <div class="card" style="grid-column:1/-1">
+    <h3>הנוסחה שצריך לדעת בעל פה</h3>
+    <p style="font:800 clamp(18px,3vw,27px)/1.5 Heebo;margin:12px 0;direction:ltr;text-align:center">
+      L/ha = (ספיקה L/min × 600) ÷ (מהירות km/h × רוחב מעבר m)
+    </p>
+    <p>חילקו ב־10 לקבלת ליטר לדונם. שלושת הגדלים האלה הם מה שאתם באמת מכוונים באפליקציה: ספיקת המשאבות, מהירות הטיסה ומרווח המעברים. שינוי של אחד מהם משנה את המינון בפועל גם אם לא נגעתם בתערובת.</p>
+    <div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div><b class="num">600</b><p class="note">קבוע המרה: דקות ומטרים לשעות והקטרים.</p></div>
+      <div><b class="num">×2</b><p class="note">הכפלת המהירות מחצה את נפח התרסיס לדונם.</p></div>
+      <div><b class="num">10</b><p class="note">דונם בהקטר — מקור חצי מטעויות המינון.</p></div>
+    </div>
+  </div>
+</div>
+<div class="grid" style="margin-top:16px">
+  <div class="card">
+    <h3>כיול מד הספיקה ב־T100</h3>
+    <ol style="padding-inline-start:20px;font-size:15.5px">
+      <li>ממלאים את המיכל בכ־2 ליטר מים.</li>
+      <li>במסך ההפעלה בוחרים כיול ספיקה — הכיול מתבצע אוטומטית והתוצאה מוצגת.</li>
+      <li>אם נכשל — פותרים את התקלה שמוצגת ומכיילים שוב.</li>
+    </ol>
+    <h4 style="margin-top:10px">מתי לכייל שוב</h4>
+    <ul>
+      <li>כשעוברים לנוזל בצמיגות שונה.</li>
+      <li>כשיש פער גדול בין הכמות בפועל לכמות התיאורטית אחרי עבודה.</li>
+      <li>אחרי החלפה או הוספה של מפזרים — חובה לכייל את ספיקת המשאבה.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>רוחב מעבר אפקטיבי</h3>
+    <p>היצרן נותן טווח — ב־T100 חמישה עד שלושה־עשר מטרים — אבל הרוחב האפקטיבי בשדה שלכם תלוי בגובה, במהירות, בנפח התרסיס, במשקל ובמזג האוויר. רוחב גדול מדי יוצר פסים לא מרוססים בין מעברים.</p>
+    <h4 style="margin-top:8px">בדיקה עם נייר רגיש למים</h4>
+    <ul>
+      <li>פורסים שורת כרטיסים בניצב לכיוון הטיסה, במרווחים קבועים.</li>
+      <li>עוברים מעבר אחד מעליהם בפרמטרים שבהם תעבדו.</li>
+      <li>בודקים עד היכן הכיסוי נשאר אחיד, ולא עד היכן יש טיפה בודדת.</li>
+      <li>חוזרים כמה פעמים — מעבר אחד אינו מדגם.</li>
+    </ul>
+    <p class="note">מקובל לתכנן חפיפה שמרנית יותר מהרוחב שהיצרן נוקב.</p>
+  </div>
+  <div class="card">
+    <h3>מה מתכננים לפני ההמראה</h3>
+    <ul>
+      <li>כיוון המעברים ביחס לרוח ולשכנים.</li>
+      <li>נקודת המראה ונחיתה, ומקום לערבול ומילוי הרחק ממקור מים.</li>
+      <li>שטחים לא מרוססים: גבולות, בתים, כוורות, מקווי מים.</li>
+      <li>מכשולים: עמודי חשמל, קווי מתח, עצים בודדים.</li>
+      <li>נקודת חזרה ומסלול RTH בגובה בטוח מעל המכשול הגבוה ביותר.</li>
+      <li>כמה סורטי אפשר להספיק לפני שהתנאים משתנים.</li>
+    </ul>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band" id="residue">
+<div class="wrap">
+<h2>שאריות: ימי המתנה ו־MRL</h2>
+<div class="grid" style="margin-top:14px">
+  <div class="card">
+    <h3>ימי המתנה לקטיף (PHI)</h3>
+    <p>מספר הימים המינימלי בין הריסוס האחרון לבין הקטיף, כדי שהשארית ברשת תרד אל מתחת לתקן. המספר מופיע בתווית לכל צירוף של תכשיר וגידול — אותו תכשיר יכול לקבל מספר שונה בגידול אחר.</p>
+    <div class="hot" style="margin-top:10px">PHI נספר מיום היישום האחרון, לא מיום ההחלטה. ריסוס משלים בסוף העונה יכול לדחות קטיף שלם.</div>
+  </div>
+  <div class="card">
+    <h3>MRL — רמת שארית מרבית</h3>
+    <p>התקן המותר בתוצרת, במיליגרם לקילוגרם. חריגה פוסלת משלוח, גם אם לא נגרם נזק לאיש. יעדי ייצוא שונים קובעים לעיתים ערכים מחמירים יותר מהתקן הישראלי — מי שמגדל לייצוא עובד לפי הדרישה המחמירה מבין השתיים.</p>
+    <p class="note">שאריות הן הסיבה שעירוב תכשירים ״שלא לפי התווית״ הוא בעיה כפולה: גם בטיחות וגם סחר.</p>
+  </div>
+  <div class="card">
+    <h3>תקופת כניסה מחודשת (REI)</h3>
+    <p>הזמן שאסור להיכנס לשטח אחרי ריסוס בלי ציוד מגן. הערך מופיע בתווית. בריסוס מרחפן קל לשכוח את זה — הרסס עמד בחוץ, אבל מי שנכנס אחר כך לחלקה נחשף.</p>
+    <h4 style="margin-top:8px">מה להקפיד</h4>
+    <ul><li>לשלט את החלקה המרוססת ולעדכן את מי שעובד בשטח.</li><li>ליידע שכנים וגורמים סמוכים לפני ריסוס.</li></ul>
+  </div>
+</div>
+<div class="card" style="margin-top:16px">
+  <h3>איך מצמצמים שאריות בלי לפגוע בהדברה</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+    <div><h4>מינון תוויתי</h4><p class="note">יותר חומר אינו יותר הדברה — הוא יותר שארית ויותר לחץ לעמידות.</p></div>
+    <div><h4>עיתוי לפי הפגע</h4><p class="note">יישום בשלב הרגיש של המזיק נותן אותה תוצאה בפחות מחזורים.</p></div>
+    <div><h4>החלפת מנגנוני פעולה</h4><p class="note">סבב בין קבוצות כימיות מאט התפתחות עמידות.</p></div>
+    <div><h4>כיסוי טוב</h4><p class="note">כיול נכון עדיף על העלאת מינון כשההדברה לא הצליחה.</p></div>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band dark" id="law">
+<div class="wrap">
+<h2>החוק: מה שאסור גם כשהכול נראה בסדר</h2>
+<p class="lede soft">המספרים כאן לקוחים מנוסחי התקנות עצמם. מה שלא אומת במקור ראשוני מסומן במפורש, כי בחומר לימוד עדיף חור מוצהר על מספר שגוי.</p>
+
+<div class="grid" style="margin-top:20px">
+  <div class="card" style="background:#0e2d1c;border-color:#1d5338;color:var(--ondeep)">
+    <h3 style="color:#9fe3b6">ריסוס קוטלי עשבים מן האוויר</h3>
+    <p class="note" style="color:#9ab59e">תקנות הגנת הצומח (שימוש בקוטלי עשבים), תשכ״ט–1969</p>
+    <div id="lawherb"></div>
+  </div>
+  <div class="card" style="background:#0e2d1c;border-color:#1d5338;color:var(--ondeep)">
+    <h3 style="color:#9fe3b6">מרחקים והגבלות סביבה</h3>
+    <div id="lawdist"></div>
+  </div>
+  <div class="card" style="background:#0e2d1c;border-color:#1d5338;color:var(--ondeep)">
+    <h3 style="color:#9fe3b6">מגבלות המכונה — DJI</h3>
+    <div id="lawdji"></div>
+  </div>
+</div>
+
+<h3 style="margin-top:28px;font-size:23px">בריאות העובד: מה שהתקנות מחייבות</h3>
+<p class="soft" style="max-width:70ch">תקנות הבטיחות בעבודה (גיהות תעסוקתית ובריאות העובדים בחומרי הדברה שהם זרחנים אורגניים וקרבמטים), תשנ״ג–1992. ההגדרה של ״מקום עבודה״ שם כוללת במפורש יישום תכשיר באמצעות כלי טיס והשירותים הנלווים לכך, ומוציאה יישום מן הקרקע.</p>
+<div class="scroll" style="margin-top:14px">
+<table class="stack" style="color:var(--ondeep)">
+<thead><tr><th>נושא</th><th>מה נדרש</th></tr></thead>
+<tbody id="lawmed"></tbody>
+</table>
+</div>
+<p class="note" style="color:#8ca690;margin-top:10px">מי שמפעיל רחפן ריסוס מסחרית נדרש גם לרישוי טיס מתאים מרשות התעופה האזרחית — סוג הרישיון וההיתרים נגזרים ממשקל הכלי ומאופן ההפעלה. ה־T100 במשקל המראה מרבי של 175 ק״ג נמצא הרחק מעל סף 25 הק״ג של כטב״ם קטן. בדקו את הדרישות העדכניות ישירות מול רת״א — הן השתנו בשנים האחרונות ומקורות מסחריים סותרים זה את זה.</p>
+</div>
+</section>
+
+<section class="band" id="t100">
+<div class="wrap">
+<h2>אגראס T100: המספרים שמגבילים אתכם</h2>
+<p class="lede">הנתונים מדף המפרט הרשמי של DJI וממדריך המשתמש (גרסה 1.0, נובמבר 2025).</p>
+<div class="grid" style="margin-top:18px" id="specs"></div>
+
+<div class="grid" style="margin-top:16px">
+  <div class="card">
+    <h3>מה באמת מגביל את הסורטי</h3>
+    <p>זמן הריחוף שמפרסמת DJI הוא 4.7 דקות במשקל המראה של 175 ק״ג עם סוללת 41,000 mAh — ריחוף במשקל מלא, לא טיסת עבודה. ספיקה של 20 ליטר לדקה מרוקנת מיכל של 100 ליטר בחמש דקות. כלומר: בספיקות גבוהות הסוללה והמיכל נגמרים באותו סדר גודל של זמן, ובספיקות נמוכות הסוללה היא שקובעת.</p>
+    <div class="hot" style="margin-top:10px">תכננו סורטי לפי הקצר מבין השניים, לא לפי המיכל.</div>
+  </div>
+  <div class="card">
+    <h3>מערכת הבטיחות</h3>
+    <div class="k"><span>טווח מדידה</span><b>עד 60 מ׳</b></div>
+    <div class="k"><span>מהירות בטוחה לעקיפת מכשולים</span><b>עד 13.8 מ׳/ש׳</b></div>
+    <div class="k"><span>גובה אפקטיבי לעקיפה</span><b>1.5 מ׳ ומעלה</b></div>
+    <div class="k"><span>מרחק בטוח אחרי בלימה</span><b>2.5 מ׳</b></div>
+    <p class="note" style="margin-top:8px">למכ״ם ולמערכת הראייה יש אזורים מתים, וטווח הזיהוי משתנה לפי גודל המכשול והחומר שלו. קווי חשמל וענפים דקים הם בדיוק המקרה הקשה. מערכת הראייה עלולה להיות מושפעת מטיפות תרסיס.</p>
+  </div>
+  <div class="card">
+    <h3>תחזוקה — מה בודקים ומתי</h3>
+    <div class="k"><span>צינורות וחיבורי מיכל</span><b>לפני כל יום עבודה</b></div>
+    <div class="k"><span>מסננת</span><b>לפני כל יום עבודה</b></div>
+    <div class="k"><span>סולנואיד</span><b>לפני כל יום עבודה</b></div>
+    <div class="k"><span>חלון אופטי של הלידאר</span><b>בסוף כל יום ריסוס</b></div>
+    <div class="k"><span>מד ספיקה</span><b>אחת לחודש</b></div>
+    <div class="k"><span>דיסקות צנטריפוגליות</span><b>כל 100 שעות</b></div>
+    <div class="k"><span>משאבות הזרמה</span><b>החלפה אחרי 100 שעות</b></div>
+    <div class="k"><span>מיכל תרסיס</span><b>אחת לחצי שנה (ניקוי יומי)</b></div>
+    <p class="note" style="margin-top:8px">מנקים את הרחפן בסוף יום עבודה רק אחרי שהתקרר — לא מיד בתום הריסוס. את חלון הלידאר שוטפים במים נקיים בלבד; נוזל מהמיכל או כימיקלים יפגעו בו.</p>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band" id="check" style="background:light-dark(#ece8da,#101d15)">
+<div class="wrap">
+<h2>צ׳קליסט ליום ריסוס</h2>
+<p class="lede">הסימון נשמר בדפדפן שלכם. כפתור האיפוס מנקה את היום ומתחיל מחדש.</p>
+<div class="grid" style="margin-top:18px;align-items:start" id="checks"></div>
+<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+  <button id="resetchk" type="button">איפוס כל הצ׳קליסטים</button>
+  <span class="note" id="chkcount"></span>
+</div>
+</div>
+</section>
+
+<section class="band" id="quiz">
+<div class="wrap">
+<h2>מבחן תרגול</h2>
+<p class="lede">ארבע־עשרה שאלות על החומר שבדף. בכל תשובה מופיע ההסבר והמקור. המבחן האמיתי בסוף הקורס קצר, והתעודה מותנית בציון ׳עובר׳ בו ובנוכחות מלאה.</p>
+<div style="margin:18px 0 20px">
+  <div class="bar"><i id="qbar" style="width:0%"></i></div>
+  <p class="note" id="qscore" style="margin-top:8px">טרם נענתה שאלה.</p>
+</div>
+<div id="quizbox"></div>
+<button id="resetquiz" type="button" style="margin-top:6px">התחלה מחדש</button>
+</div>
+</section>
+
+<section class="band" id="terms" style="background:light-dark(#ece8da,#101d15)">
+<div class="wrap">
+<h2>מילון מונחים</h2>
+<div class="grid" style="margin-top:16px" id="glossary"></div>
+</div>
+</section>
+
+<footer class="band dark">
+<div class="wrap">
+<h2 style="font-size:24px">מקורות</h2>
+<ul class="soft" style="max-width:80ch">
+  <li>הזמנה לקורס ״עקרונות יישום חומרי הדברה (לרססים)״, שירות ההדרכה והמקצוע, משרד החקלאות וביטחון המזון — המסמך שצורף.</li>
+  <li>DJI Agras T100 User Manual v1.0, נובמבר 2025 — ביצועים, מגבלות סביבה, כיול ספיקה, תחזוקה.</li>
+  <li>AGRAS T100 / T70 Series / T25P Disclaimer and Safety Guidelines v1.0 — בטיחות בשימוש בתכשירים.</li>
+  <li>דף המפרט הרשמי של DJI ל־Agras T100 — מיכל, ספיקה, רוחב ריסוס, גודל טיפה, סוללה, מערכת בטיחות.</li>
+  <li>תקנות הגנת הצומח (שימוש בקוטלי עשבים), תשכ״ט–1969 — נוסח מלא.</li>
+  <li>תקנות הבטיחות בעבודה (גיהות תעסוקתית ובריאות העובדים בחומרי הדברה שהם זרחנים אורגניים וקרבמטים), תשנ״ג–1992 — נוסח מלא.</li>
+  <li>משרד הבריאות — מספר המרכז הארצי למידע בהרעלות.</li>
+</ul>
+<p class="note" style="color:#8ca690;margin-top:14px">פריטים שסומנו ״לאימות״ מופיעים בפרסומים משניים ולא נבדקו מול נוסח התקנה המקורי. אל תסתמכו עליהם בשטח לפני בדיקה.</p>
+</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n1=x=>x.toFixed(1), n0=x=>Math.round(x);
+
+/* ---------- state ---------- */
+const KEY='raseses-v1';
+let S={sim:{h:3,v:5,w:2,q:8,sw:7},mix:{area:50,dose:120,vol:4},drop:200,checks:{},quiz:{}};
+try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} window.claude?.hot?.snapshot?.(()=>S)};
+window.claude?.hot?.snapshot?.(()=>S);
+
+/* ---------- course topics ---------- */
+const topics=[
+ ['טוקסיקולוגיה','איך חומר נכנס לגוף, מה זה LD50, מה ההבדל בין רעילות חריפה לכרונית ומה הסימנים המוקדמים של הרעלת זרחנים אורגניים.'],
+ ['השפעות סביבתיות','רחף, זיהום מקורות מים, פגיעה בדבורים ובאויבים טבעיים, שאריות בקרקע ועמידות.'],
+ ['עקרונות יישום הריסוס','נפח תרסיס, גודל טיפה, כיול, רוחב מעבר, חפיפה ותנאי מזג אוויר.'],
+ ['הדרישות לגבי שאריות','ימי המתנה לקטיף, רמת שארית מרבית ותקופת כניסה מחודשת.'],
+ ['הכרת תוויות התכשירים','קריאת כל שדה בתווית, דרגת רעילות, מינון, גידולים מורשים ואזהרות.'],
+ ['בטיחות בריסוס','ציוד מגן, ערבול ומילוי, אחסון, פינוי אריזות, מעקב רפואי ועזרה ראשונה.']
+];
+$('topics').innerHTML=topics.map((t,i)=>`<div class="card"><span class="tag">נושא ${i+1}</span><h3 style="margin-top:8px">${esc(t[0])}</h3><p>${esc(t[1])}</p></div>`).join('');
+
+/* ---------- simulator ---------- */
+const simDefs=[
+ ['h','גובה מעל הצמחייה','מ׳',1,10,.5],
+ ['v','מהירות טיסה','מ׳/ש׳',1,13.8,.5],
+ ['w','מהירות רוח','מ׳/ש׳',0,8,.5],
+ ['q','ספיקה','ל׳/דק׳',1,30,.5],
+ ['sw','רוחב מעבר','מ׳',3,13,.5]
+];
+$('simctl').innerHTML=simDefs.map(([k,lab,u,mn,mx,st])=>
+ `<div><label for="s_${k}">${esc(lab)} <span class="v" id="sv_${k}"></span> <span style="font-weight:400;font-size:12px">${esc(u)}</span></label>
+  <input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" value="${S.sim[k]}"></div>`).join('');
+
+function simCalc(){
+ const {h,v,w,q,sw}=S.sim;
+ const kmh=v*3.6;
+ const lha=q*600/(kmh*sw);
+ const lda=lha/10;
+ const dunamPerHour=v*3600*sw/1000;
+ const dunamPerTank=100/lda;
+ const tankMin=100/q;
+ return {h,v,w,q,sw,kmh,lha,lda,dunamPerHour,dunamPerTank,tankMin};
+}
+function simFlags(c){
+ const f=[];
+ if(c.w>6) f.push(['bad','אסור','מהירות הרוח מעל 6 מ׳/ש׳ — מעבר למגבלת ההפעלה של ה־T100.']);
+ else if(c.w>3) f.push(['warn','זהירות','מעל 3 מ׳/ש׳. DJI ממליצים לרדת מתחת לסף הזה בקוטלי עשבים, קוטלי פטריות וקוטלי חרקים הנוטים לרחף.']);
+ else if(c.w<1) f.push(['warn','חשד לאינברסיה','רוח רפה מאוד אינה תנאי טוב. בדקו עשן או אבק: אם הם נמרחים שטוח במקום לעלות — לא מרססים.']);
+ else f.push(['ok','תקין','הרוח בטווח העבודה המומלץ.']);
+
+ const kmhWind=c.w*3.6;
+ if(kmhWind>12 && c.h<2) f.push(['bad','אסור בקוטלי עשבים','רוח מעל 12 קמ״ש בטיסה נמוכה מ־2 מ׳ — אסור בריסוס קוטלי עשבים מן האוויר (תקנה 11(א)(2)).']);
+ if(kmhWind>5 && c.h>10) f.push(['bad','אסור בקוטלי עשבים','רוח מעל 5 קמ״ש בטיסה מעל 10 מ׳ — אסור בריסוס קוטלי עשבים מן האוויר (תקנה 11(א)(3)).']);
+
+ if(c.v>13.8) f.push(['warn','מעבר לעקיפת מכשולים','מעל 13.8 מ׳/ש׳ עקיפת המכשולים כבר אינה בטווח האפקטיבי שלה.']);
+ if(c.h<1.5) f.push(['warn','מתחת לגובה העקיפה','מתחת ל־1.5 מ׳ עקיפת מכשולים אינה אפקטיבית.']);
+ if(c.lda<1) f.push(['warn','נפח נמוך מאוד','פחות מליטר לדונם — בדקו שהתווית מאפשרת נפח כזה ושהכיסוי מספיק.']);
+ if(c.lda>20) f.push(['warn','נפח גבוה','מעל 20 ליטר לדונם — מיכל מלא יספיק לפחות מ־5 דונם.']);
+ if(c.q>20 && c.tankMin<5) f.push(['warn','מיכל לפני סוללה','המיכל מתרוקן בפחות מ־5 דקות. תכננו מילוי, לא סוללה.']);
+ return f;
+}
+function drawScene(c){
+ const W=820,H=390,ground=320;
+ const px=m=>m*17;                         // meters -> px (schematic)
+ const dy=Math.max(26,ground-px(c.h));
+ const dx=250;
+ const half=px(c.sw)/2;
+ const windShift=c.w*c.h*3.2;              // schematic drift offset
+ const rows=Array.from({length:34},(_,i)=>{const x=10+i*24;return `<path d="M${x} ${ground} q6 -16 2 -26" stroke="#2f7a4e" stroke-width="3" fill="none"/>`}).join('');
+ const sprayPts=`${dx-6},${dy+16} ${dx+6},${dy+16} ${dx+half+windShift},${ground} ${dx-half+windShift},${ground}`;
+ const dropDots=Array.from({length:26},(_,i)=>{
+   const t=(i%13+1)/14, x=dx+(half*1.25*((i<13?-1:1))*t)+windShift*t, y=dy+20+(ground-dy-20)*t;
+   return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.6+t*1.4).toFixed(1)}" fill="#7fd6ff" opacity="${(0.75-t*0.4).toFixed(2)}"/>`}).join('');
+ const houseX=720, gap=(houseX-(dx+half+windShift));
+ const arrow=`<g transform="translate(60,52)"><line x1="0" y1="0" x2="${(18+c.w*13).toFixed(0)}" y2="0" stroke="#f0b84b" stroke-width="3"/><polygon points="${(18+c.w*13).toFixed(0)},-6 ${(30+c.w*13).toFixed(0)},0 ${(18+c.w*13).toFixed(0)},6" fill="#f0b84b"/><text x="0" y="-11" fill="#f0b84b" font-family="Heebo,sans-serif" font-size="14" font-weight="700">רוח ${c.w} מ׳/ש׳</text></g>`;
+ $('scene').innerHTML=`
+ <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2d44"/><stop offset="1" stop-color="#17493a"/></linearGradient></defs>
+ <rect width="${W}" height="${H}" fill="url(#sky)"/>
+ <rect y="${ground}" width="${W}" height="${H-ground}" fill="#3b2a18"/>
+ <line x1="0" y1="${ground}" x2="${W}" y2="${ground}" stroke="#6b4a24" stroke-width="3"/>
+ ${rows}
+ <polygon points="${sprayPts}" fill="#7fd6ff" opacity=".16"/>
+ ${dropDots}
+ <g transform="translate(${dx},${dy})">
+   <rect x="-40" y="-5" width="80" height="16" rx="7" fill="#dfe6e3"/>
+   <rect x="-16" y="-14" width="32" height="12" rx="4" fill="#b9c6c0"/>
+   <line x1="-78" y1="-12" x2="78" y2="-12" stroke="#cdd8d3" stroke-width="4"/>
+   <ellipse cx="-78" cy="-12" rx="34" ry="4" fill="#9fb3aa" opacity=".85"/>
+   <ellipse cx="78" cy="-12" rx="34" ry="4" fill="#9fb3aa" opacity=".85"/>
+   <ellipse cx="-44" cy="-12" rx="30" ry="4" fill="#9fb3aa" opacity=".6"/>
+   <ellipse cx="44" cy="-12" rx="30" ry="4" fill="#9fb3aa" opacity=".6"/>
+   <rect x="-30" y="11" width="60" height="9" rx="4" fill="#8aa3b3"/>
+ </g>
+ <g stroke="#9fe3b6" stroke-width="1.5" stroke-dasharray="5 4">
+   <line x1="${dx}" y1="${dy+22}" x2="${dx}" y2="${ground}"/>
+ </g>
+ <text x="${dx+8}" y="${(dy+ground)/2}" fill="#9fe3b6" font-family="Heebo,sans-serif" font-size="15" font-weight="800">${c.h} מ׳</text>
+ <g stroke="#7fd6ff" stroke-width="2">
+   <line x1="${dx-half+windShift}" y1="${ground+14}" x2="${dx+half+windShift}" y2="${ground+14}"/>
+   <line x1="${dx-half+windShift}" y1="${ground+8}" x2="${dx-half+windShift}" y2="${ground+20}"/>
+   <line x1="${dx+half+windShift}" y1="${ground+8}" x2="${dx+half+windShift}" y2="${ground+20}"/>
+ </g>
+ <text x="${dx+windShift}" y="${ground+38}" text-anchor="middle" fill="#7fd6ff" font-family="Heebo,sans-serif" font-size="15" font-weight="800">רוחב מעבר ${c.sw} מ׳</text>
+ <g transform="translate(${houseX},${ground})">
+   <rect x="-34" y="-58" width="68" height="58" fill="#e7ddcb"/>
+   <polygon points="-44,-58 0,-88 44,-58" fill="#b2503f"/>
+   <rect x="-12" y="-30" width="24" height="30" fill="#6b4a24"/>
+ </g>
+ <text x="${houseX}" y="${ground+38}" text-anchor="middle" fill="#cfe3d2" font-family="Heebo,sans-serif" font-size="14" font-weight="700">מבנה בקצה החלקה</text>
+ ${gap>0?`<g stroke="#f0b84b" stroke-width="1.5" stroke-dasharray="4 4"><line x1="${dx+half+windShift}" y1="${ground-70}" x2="${houseX-40}" y2="${ground-70}"/></g>
+ <text x="${(dx+half+windShift+houseX-40)/2}" y="${ground-78}" text-anchor="middle" fill="#f0b84b" font-family="Heebo,sans-serif" font-size="13" font-weight="700">מרווח ביטחון</text>`
+ :`<text x="${houseX-120}" y="${ground-78}" fill="#ff8f7d" font-family="Heebo,sans-serif" font-size="15" font-weight="800">התרסיס מגיע למבנה</text>`}
+ ${arrow}`;
+}
+function simRender(){
+ const c=simCalc();
+ simDefs.forEach(([k])=>{$('sv_'+k).textContent=S.sim[k]});
+ drawScene(c);
+ $('simout').innerHTML=[
+  ['ליטר לדונם',n1(c.lda)],['ליטר להקטר',n0(c.lha)],
+  ['דונם לשעה',n0(c.dunamPerHour)],['דונם למיכל מלא',n1(c.dunamPerTank)],
+  ['דקות לריקון מיכל',n1(c.tankMin)],['מהירות בקמ״ש',n1(c.kmh)]
+ ].map(([l,v])=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+ $('simflags').innerHTML=simFlags(c).map(([t,ttl,txt])=>
+  `<div class="flag f-${t}"><span class="t">${esc(ttl)}</span><span>${esc(txt)}</span></div>`).join('');
+}
+simDefs.forEach(([k])=>{$('s_'+k).addEventListener('input',e=>{S.sim[k]=+e.target.value;simRender();save()})});
+simRender();
+
+/* ---------- mixture calculator ---------- */
+const mixDefs=[['area','שטח לריסוס','דונם',1,100000],['dose','מינון מהתווית','סמ״ק או גרם לדונם',0.1,100000],['vol','נפח תרסיס','ליטר לדונם',0.1,200]];
+$('mixctl').innerHTML=mixDefs.map(([k,l,u,mn,mx])=>
+ `<div><label for="m_${k}">${esc(l)} <span style="font-weight:400;font-size:12px">(${esc(u)})</span></label>
+  <input type="number" id="m_${k}" min="${mn}" max="${mx}" step="any" value="${S.mix[k]}"></div>`).join('');
+function mixRender(){
+ const a=+S.mix.area||0,d=+S.mix.dose||0,v=+S.mix.vol||0;
+ if(!(a>0&&d>0&&v>0)){$('mixout').innerHTML='<p class="note">הזינו שלושה ערכים חיוביים.</p>';return}
+ const totalMix=a*v, tanks=totalMix/100, dunamTank=100/v, prodTank=dunamTank*d, prodTotal=a*d;
+ const lastTank=totalMix-Math.floor(tanks)*100;
+ $('mixout').innerHTML=`
+ <div class="k"><span>סך תרסיס לשטח</span><b>${n0(totalMix)} ליטר</b></div>
+ <div class="k"><span>מילויים של 100 ליטר</span><b>${tanks<1?n1(tanks):Math.floor(tanks)+(lastTank>0.5?' + שארית '+n0(lastTank)+' ל׳':'')}</b></div>
+ <div class="k"><span>דונם למיכל מלא</span><b>${n1(dunamTank)} דונם</b></div>
+ <div class="k"><span>תכשיר למיכל מלא</span><b>${prodTank>=1000?n1(prodTank/1000)+' ליטר/ק״ג':n0(prodTank)+' סמ״ק/גרם'}</b></div>
+ <div class="k"><span>תכשיר לכל השטח</span><b>${prodTotal>=1000?n1(prodTotal/1000)+' ליטר/ק״ג':n0(prodTotal)+' סמ״ק/גרם'}</b></div>
+ <p class="note" style="margin-top:10px">המיכל חושב לפי 100 ליטר, נפח מיכל התרסיס של ה־T100. למילוי חלקי: תכשיר = מינון × (ליטרים במיכל ÷ נפח תרסיס לדונם).</p>`;
+}
+mixDefs.forEach(([k])=>{$('m_'+k).addEventListener('input',e=>{S.mix[k]=e.target.value;mixRender();save()})});
+mixRender();
+
+/* ---------- toxicity ---------- */
+const tox=[
+ ['I','#c42a1c','רעיל ביותר','LD50 נמוך מאוד. מינון קטן מסוכן. ציוד מגן מלא, הקפדה מרבית על מרחקים ועל מי נמצא בסביבה.'],
+ ['II','#e3a21a','רעיל','סכנה ממשית בחשיפה חוזרת. אותם אמצעי מגן, בלי קיצורי דרך.'],
+ ['III','#1d6fb8','מזיק','פחות חריף, אך חשיפה כרונית עדיין רלוונטית.'],
+ ['IV','#2e7d52','זהירות','הרעילות הנמוכה ביותר בסולם — עדיין תכשיר הדברה, עדיין לפי התווית.']
+];
+$('toxrows').innerHTML=tox.map(([d,c,t,x])=>
+ `<tr><td><span class="sw" style="background:${c}"></span>${esc(d)}</td><td>${esc(t)}</td><td>${esc(x)}</td></tr>`).join('');
+
+/* ---------- label anatomy ---------- */
+const parts=[
+ ['שם מסחרי וחומר פעיל','השם על השק הוא שיווקי. מה שקובע הוא החומר הפעיל וריכוזו — שני תכשירים בשמות שונים יכולים להיות אותו חומר, ואז סבב ביניהם לא מונע עמידות.'],
+ ['דרגת רעילות וסמלי סכנה','קובעת את ציוד המגן ואת ההגבלות. בדקו בכל תכשיר מחדש, גם אם הוא נראה מוכר.'],
+ ['גידולים ופגעים מורשים','התווית מתירה שימוש בגידולים שרשומים בה בלבד. שימוש בגידול שאינו רשום אסור, גם אם הפגע זהה.'],
+ ['מינון ונפח תרסיס','המינון לדונם או להקטר, ולעיתים טווח נפח תרסיס. זה הקלט למחשבון שלמעלה.'],
+ ['ימי המתנה לקטיף','לכל גידול בנפרד. הערך הזה קובע את תאריך הקטיף שלכם.'],
+ ['אזהרות סביבה','רעילות לדבורים, לדגים ולאויבים טבעיים, הגבלות קרבה למקורות מים ולגידולים רגישים.'],
+ ['הוראות בטיחות ועזרה ראשונה','ציוד המגן הנדרש, תקופת כניסה מחודשת, מה לעשות בחשיפה, ומה למסור לרופא.'],
+ ['יצרן, מספר רישוי ואצווה','מספר הרישוי מאשר שהתכשיר רשום בישראל. מספר האצווה נדרש בכל תלונה או בירור.']
+];
+function drawLabel(sel){
+ const h=52, ys=parts.map((_,i)=>16+i*(h+6));
+ $('lbl').innerHTML=`<rect x="4" y="4" width="412" height="512" rx="10" fill="light-dark(#fffdf6,#0c1711)" stroke="var(--line)"/>`+
+  parts.map((p,i)=>`<g class="lp" data-i="${i}" role="button" tabindex="0" style="cursor:pointer">
+   <rect x="16" y="${ys[i]}" width="388" height="${h}" rx="7" fill="${i===sel?'var(--green)':'light-dark(#efece0,#16271c)'}" stroke="${i===sel?'var(--green)':'var(--line)'}"/>
+   <text x="388" y="${ys[i]+32}" text-anchor="end" font-family="Heebo,sans-serif" font-size="16" font-weight="700" fill="${i===sel?'light-dark(#fff,#071009)':'var(--ink)'}">${esc(p[0])}</text>
+  </g>`).join('');
+ $('lblinfo').innerHTML=`<span class="tag">שדה בתווית</span><h3 style="margin-top:8px">${esc(parts[sel][0])}</h3><p>${esc(parts[sel][1])}</p>
+  <div class="danger" style="margin-top:12px">שימוש בתכשיר בניגוד להוראות התווית אסור. אם התווית והמלצה בעל פה סותרות — התווית גוברת.</div>`;
+ $('lbl').querySelectorAll('.lp').forEach(g=>{
+  const go=()=>drawLabel(+g.dataset.i);
+  g.addEventListener('click',go);
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+ });
+}
+drawLabel(0);
+
+/* ---------- droplet module ---------- */
+$('dropctl').innerHTML=`<div><label for="d_um">קוטר טיפה <span class="v" id="dv">${S.drop}</span> <span style="font-weight:400;font-size:12px">מיקרון</span></label>
+ <input type="range" id="d_um" min="50" max="500" step="10" value="${S.drop}"></div>`;
+function dropClass(u){
+ if(u<100) return ['ערפילי מאוד','רחף גבוה מאוד','כיסוי מצוין'];
+ if(u<150) return ['עדין','רחף גבוה','כיסוי מצוין'];
+ if(u<250) return ['בינוני','רחף בינוני','כיסוי טוב'];
+ if(u<350) return ['גס','רחף נמוך','כיסוי בינוני'];
+ return ['גס מאוד','רחף נמוך מאוד','כיסוי נקודתי'];
+}
+function dropRender(){
+ const u=S.drop; $('dv').textContent=u;
+ const [cls,drift,cov]=dropClass(u);
+ const r=Math.max(1,u/38);
+ const N=Math.max(1,Math.min(900,Math.round(40*Math.pow(200/u,3))));
+ let s=7;
+ const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};
+ const dots=Array.from({length:N},()=>{
+   const x=(14+rnd()*792).toFixed(1), y=(14+rnd()*118).toFixed(1);
+   return `<circle cx="${x}" cy="${y}" r="${r.toFixed(2)}" fill="#3fa9df" opacity=".82"/>`}).join('');
+ $('dropsvg').innerHTML=`<rect width="820" height="180" rx="10" fill="light-dark(#eef4f7,#10222b)"/>
+  ${dots}
+  <text x="804" y="166" text-anchor="end" font-family="Heebo,sans-serif" font-size="15" font-weight="700" fill="var(--ink)">${esc(u)} מיקרון · ${esc(cls)} · ${N} טיפות באותו נפח תרסיס</text>`;
+ $('dropout').innerHTML=[
+  ['סיווג',cls],['נטייה לרחף',drift],['כיסוי על העלה',cov],
+  ['מול 200 מיקרון',u===200?'ייחוס':'פי '+n1(N/40>1?N/40:40/N)+(N>40?' יותר טיפות':' פחות טיפות')]
+ ].map(([l,v])=>`<div class="card" style="padding:12px"><p class="note" style="margin:0">${esc(l)}</p><b style="font:800 19px Heebo">${esc(v)}</b></div>`).join('')+
+ `<div class="card" style="padding:12px;grid-column:1/-1"><p class="note" style="margin:0">הכפלת קוטר הטיפה מגדילה את נפחה פי שמונה. לכן מעבר מטיפה עדינה לטיפה גסה באותו נפח תרסיס משאיר הרבה פחות טיפות על הצמח — יותר ביטחון מול רחף, פחות נקודות מגע. זו הפשרה שמנהלים בכל ריסוס.</p>
+ <p class="note" style="margin:8px 0 0"><b>בקוטלי עשבים מן האוויר החוק סוגר את הדיון:</b> אסור לרסס בטיפות שקוטר הנפח התיכון שלהן קטן מ־400 מיקרון.</p></div>`;
+}
+$('d_um').addEventListener('input',e=>{S.drop=+e.target.value;dropRender();save()});
+dropRender();
+
+/* ---------- law blocks ---------- */
+const herb=[
+ ['אישור בכתב','ריסוס בקוטלי עשבים מן האוויר מותר רק לפי אישור בכתב מאת מנהל האגף להגנת הצומח ולפי תנאיו.'],
+ ['רישיון מפעיל','לא יעסוק אדם כמפעיל אלא לפי רישיון מאת המנהל.'],
+ ['הגשה מראש','הבקשה מוגשת באמצעות המפעיל ארבעה ימים לפחות לפני מועד הריסוס.'],
+ ['תוקף האישור','עד שלושים יום; ניתן להאריך בכל פעם בעד שלושים יום נוספים.'],
+ ['תרשים השטח','שני עותקים בקנה מידה שאינו קטן מ־1:20,000, עם סימון צפון, גידולים רב־שנתיים ברצועה של 1,000 מ׳ וחד־שנתיים ברצועה של 250 מ׳ הגובלות בשדה, וכיוון הטיסות המוצע.'],
+ ['ביטוח','אישור יינתן רק אחרי שהוכח שהמפעיל ביטח עצמו מפני תביעות נזק לרכוש צד שלישי.'],
+ ['גודל טיפה','אסור לרסס בטיפות שקוטר הנפח התיכון שלהן קטן מ־400 מיקרון.'],
+ ['רוח וגובה','אסור ברוח מעל 12 קמ״ש בטיסה נמוכה מ־2 מ׳, ואסור ברוח מעל 5 קמ״ש בטיסה מעל 10 מ׳. המנהל רשאי להתיר תנאים אחרים במקרים מיוחדים.'],
+ ['גידול שכן','לא יינתן אישור אם לדעת המנהל עלול להיפגע גידול בסביבות השדה המטופל.'],
+ ['נשיאת המסמך','נושאים את הרישיון, האישור או ההיתר בכל עת הריסוס.']
+];
+$('lawherb').innerHTML=herb.map(([a,b])=>`<div class="k"><span style="flex:1">${esc(b)}</span><b style="color:#9fe3b6">${esc(a)}</b></div>`).join('');
+
+const dist=[
+ ['200 מ׳','אזור מוגן סביב מטעי הדרים ואבוקדו, שבו אסור ריסוס או איבוק בחומר מסוכן — תקנות הגנת הצומח (הגבלת ריסוס ליד מטעי הדרים ואבוקדו), תשל״ה–1975. <span class="tag">לאימות</span>'],
+ ['120 מ׳','מרחק מינימלי ממגורים בריסוס מכלי טיס, לפי מדריך משרד החקלאות המפנה לתקנות הרוקחים (הגבלת פיזור רעלים וכימיקלים מזיקים מכלי טיס), תשל״ט–1979. <span class="tag">לאימות</span>'],
+ ['מקורות מים','תקנות המים (מניעת זיהום מים) (ריסוס בקרבת מקורות מים), תשנ״א–1991 קובעות מרחקי הרחקה בריסוס מהאוויר ממקורות מים ומנחלים. בדקו את המרחק המדויק בנוסח התקנה. <span class="tag">לאימות</span>'],
+ ['כוורות ודבורים','ההנחיות המקצועיות: להימנע מריסוס כשהכוורות בשטח; אם אין ברירה — בערב או בלילה כשהדבורים אינן פעילות, ובתכשיר בעל רעילות נמוכה לדבורים. לשים לב גם לפריחה בחלקות ובצמחיית בר סמוכות.'],
+ ['10 מ׳','מרחק בטוח מקהל ומבעלי חיים בזמן הפעלת ה־T100, לפי מדריך DJI.']
+];
+$('lawdist').innerHTML=dist.map(([a,b])=>`<div class="k"><span style="flex:1">${b}</span><b style="color:#9fe3b6;font-size:15px">${esc(a)}</b></div>`).join('');
+
+const dji=[
+ ['רוח מרבית','6 מ׳/ש׳'],['רוח מומלצת לתכשירים נוטי רחף','מתחת ל־3 מ׳/ש׳'],
+ ['טמפרטורת הפעלה','0 עד 40 מעלות'],['גשם','לא מעל 25 מ״מ ב־12 שעות'],
+ ['מרחק מקהל ובעלי חיים','מעל 10 מ׳'],['קשר עין','לשמור על הרחפן בקשר עין'],
+ ['גובה מרבי להגדרה','100 מ׳'],['רדיוס מרבי להגדרה','2,000 מ׳'],
+ ['עמידה במקום','להישאר בצד שממנו נושבת הרוח בזמן ריסוס']
+];
+$('lawdji').innerHTML=dji.map(([a,b])=>`<div class="k"><span>${esc(a)}</span><b style="color:#9fe3b6">${esc(b)}</b></div>`).join('');
+
+const med=[
+ ['בדיקה רפואית ראשונית','בחודש שלפני תחילת העבודה, אצל רופא מורשה, שקובע התאמה לעבוד בתכשיר.'],
+ ['בדיקה חוזרת','אחת לשנה. למי שעוסק ביישום באמצעות כלי טיס — חודש לפחות לפני תחילת עונת היישום.'],
+ ['בדיקת מעקב בעונה','בדיקת כולינאסטרז במעבדה טוקסיקולוגית, אחת ל־15 יום לפחות במהלך עונת היישום.'],
+ ['בדיקת הכולינאסטרז עצמה','רמת כולינאסטרז בכדוריות דם אדומות; חוזרים עליה פעמיים במרווח של 3 ימים לפחות, והפרש מעל 20% בין הבדיקות מחייב בדיקה נוספת.'],
+ ['חזרה לעבודה אחרי ירידה','רק כשהרמה חזרה ל־85% בטייסים ול־75% בעובדים אחרים, ביחס לממוצע בבדיקה הראשונית או החוזרת.'],
+ ['היעדרות ממושכת','מי שנעדר מעל חודשיים בשל ניתוח או מחלה ממושכת — בדיקה נוספת לפני חזרה.'],
+ ['גיל','אין להעסיק בתכשיר נער שטרם מלאו לו 18.'],
+ ['ציוד מגן','ציוד אישי שאינו עובר לעובד אחר: בגדי עבודה ייעודיים, כפפות ומגפיים בלתי חדירים, ולפי הצורך מסכה עם מסנן מתאים לתכשיר.'],
+ ['היגיינה','אסור לאכול, לשתות ולעשן במקום העבודה אלא במקומות ייעודיים; בתום היום מסירים את בגדי העבודה, משאירים אותם במלתחה ומתקלחים.'],
+ ['מתקנים','מלתחות כפולות ונפרדות לכל עובד, מקלחות עם מים חמים, מקלחות חירום ומתקני שטיפת עיניים.'],
+ ['אחסון','על משטחים שאינם סופגים, בגובה 25 ס״מ לפחות מהרצפה ובמרחק 25 ס״מ לפחות מהקירות.'],
+ ['שפך','לסלק מיד בשטיפה עם חומר מנטרל כגון סיד או סודה אש, שיימצא במקום בכמות מספקת.'],
+ ['הדרכה','הדרכת עובדים אחת לשנה לפחות.'],
+ ['שילוט','שלט בולט: אזור עבודה עם זרחנים אורגניים/קרבמטים, חובה באמצעי בטיחות וגיהות, ובדיקות רפואיות תקופתיות.'],
+ ['ניטור סביבתי','בדיקות ריכוז התכשיר באוויר אחת לשישה חודשים לפחות, על חשבון המעביד; התוצאות נרשמות ביומן ומתפרסמות לעובדים.'],
+ ['פנקס בריאות','מונפק לכל עובד ונשמר במקום העבודה; כרטיס הבדיקות נשמר 30 שנה לפחות אחרי סיום העבודה.']
+];
+$('lawmed').innerHTML=med.map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td></tr>`).join('');
+
+/* ---------- specs ---------- */
+const specs=[
+ ['מערכת הריסוס',[['נפח מיכל','100 ליטר'],['מטען עבודה','100 ק״ג'],['ספיקה מרבית','30 ל׳/דק׳ עם 2 מפזרים'],['עם 4 מפזרים','40 ל׳/דק׳'],['רוחב ריסוס אפקטיבי','5–13 מ׳'],['גודל טיפה','50–500 מיקרון'],['מרחק בין מפזרים','1,834 מ״מ'],['משאבות','2, אימפלר מגנטי']]],
+ ['משקלים וביצועים',[['משקל ריק','75 ק״ג'],['משקל המראה מרבי','175 ק״ג (2 מפזרים)'],['מטען מרבי','100 ק״ג'],['זמן ריחוף','4.7 דק׳ ב־175 ק״ג'],['מהירות מרבית','20 מ׳/ש׳ (באיחוד האירופי 13.8)'],['עלייה וירידה','3 מ׳/ש׳'],['עמידות ברוח','6 מ׳/ש׳'],['דירוג אטימות','IP67']]],
+ ['אנרגיה וסביבה',[['סוללה','DB2160, 41,000 mAh, 52V'],['משקל סוללה','14.7 ק״ג'],['טעינה 30–95%','8–9 דקות'],['טמפרטורת הפעלה','0–40 מעלות'],['גובה המראה מרבי','4,500 מ׳'],['גובה להגדרה','עד 100 מ׳'],['רדיוס להגדרה','עד 2,000 מ׳'],['פיזור מוצקים','מיכל 150 ל׳, רוחב 3–10 מ׳']]]
+];
+$('specs').innerHTML=specs.map(([t,rows])=>
+ `<div class="card"><h3>${esc(t)}</h3>${rows.map(([a,b])=>`<div class="k"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>`).join('');
+
+/* ---------- checklists ---------- */
+const lists=[
+ ['לפני היציאה לשטח',['בדקתי את התווית של כל תכשיר שאני מיישם היום','מינון, נפח תרסיס וימי המתנה רשומים אצלי','האישורים וההיתרים הנדרשים בתוקף ואיתי','בדקתי תחזית רוח, טמפרטורה ולחות לשעות העבודה','יידעתי שכנים ודבוראים רלוונטיים','ציוד מגן אישי נקי ושלם','מים נקיים לשטיפה וערכת עזרה ראשונה ברכב','מספר מרכז ההרעלות שמור בטלפון']],
+ ['לפני ההמראה',['סוללה טעונה; לא ממריאים מתחת ל־15%','פרופלרים, זרועות ומנועים שלמים ומחוברים','מיכל, צינורות וחיבורים ללא נזילה','מסננת נקייה ולא סתומה','מד הספיקה מכויל לתכשיר הנוכחי','גבולות החלקה, מכשולים ואזורי אי־ריסוס מוגדרים במשימה','גובה RTH מעל המכשול הגבוה בשטח','קשר עין ואזור המראה פנוי, 10 מ׳ לפחות מאנשים ובעלי חיים','אני עומד בצד שממנו נושבת הרוח']],
+ ['בסיום היום',['עודפי תרסיס ומי שטיפה טופלו לפי התווית ולא נשפכו למקור מים','אריזות נשטפו שלוש פעמים, נוקבו ופונו ליעד מוסדר','מיכל ומערכת הריסוס נשטפו','הרחפן נוקה אחרי שהתקרר, לא מיד בתום העבודה','חלון הלידאר נשטף במים נקיים בלבד','בגדי העבודה הוסרו ונשארו במקום; התקלחתי','רשמתי ביומן: תאריך, חלקה, תכשיר, מינון, שטח ותנאי מזג אוויר','התכשירים אוחסנו נעולים, בגובה מהרצפה ומהקירות']]
+];
+function renderChecks(){
+ $('checks').innerHTML=lists.map((l,li)=>
+  `<div class="card"><h3>${esc(l[0])}</h3>${l[1].map((it,ii)=>{
+    const id='c'+li+'_'+ii, on=!!S.checks[id];
+    return `<label class="chk${on?' done':''}" for="${id}"><input type="checkbox" id="${id}" ${on?'checked':''}><span>${esc(it)}</span></label>`}).join('')}</div>`).join('');
+ const all=lists.reduce((a,l)=>a+l[1].length,0), done=Object.values(S.checks).filter(Boolean).length;
+ $('chkcount').textContent=`סומנו ${done} מתוך ${all} פריטים.`;
+ $('checks').querySelectorAll('input[type=checkbox]').forEach(cb=>{
+  cb.addEventListener('change',()=>{S.checks[cb.id]=cb.checked;save();renderChecks()});
+ });
+}
+renderChecks();
+$('resetchk').addEventListener('click',()=>{S.checks={};save();renderChecks()});
+
+/* ---------- quiz ---------- */
+const quiz=[
+ ['מהו קוטר הטיפה המינימלי המותר בריסוס קוטלי עשבים מן האוויר?',['100 מיקרון','250 מיקרון','400 מיקרון','ללא הגבלה, לפי התווית'],2,'תקנה 11(א)(1) לתקנות הגנת הצומח (שימוש בקוטלי עשבים) אוסרת ריסוס בטיפות שקוטר הנפח התיכון שלהן קטן מ־400 מיקרון.'],
+ ['כמה זמן מראש מוגשת בקשה לאישור ריסוס קוטלי עשבים מן האוויר?',['יום אחד','ארבעה ימים לפחות','שבועיים','אין דרישת זמן'],1,'הבקשה מוגשת באמצעות המפעיל ארבעה ימים לפחות לפני מועד הריסוס (תקנה 7).'],
+ ['מה תוקפו של אישור ריסוס כזה?',['שבעה ימים','חודש קלנדרי','עד שלושים יום, בר הארכה','עונה שלמה'],2,'תוקף האישור לא יעלה על שלושים יום, והמנהל רשאי להאריך בכל פעם בעד שלושים יום (תקנה 8).'],
+ ['מהי מהירות הרוח המרבית להפעלת ה־T100?',['3 מ׳/ש׳','6 מ׳/ש׳','10 מ׳/ש׳','13.8 מ׳/ש׳'],1,'DJI קובעים עמידות ברוח של 6 מ׳/ש׳, ואוסרים הפעלה בתנאים קשים מכך. מתחת ל־3 מ׳/ש׳ היא המלצה לתכשירים הנוטים לרחף.'],
+ ['כל כמה זמן נדרשת בדיקת מעקב כולינאסטרז בעונת היישום?',['אחת לשבוע','אחת ל־15 יום לפחות','אחת לחודש','רק בתחילת העונה'],1,'תקנות 1992 מחייבות בדיקת מעקב במעבדה טוקסיקולוגית אחת ל־15 ימים לפחות במשך עונת היישום.'],
+ ['עובד הורחק בשל ירידה ברמת הכולינאסטרז. לאיזו רמה היא צריכה לחזור כדי שטייס יחזור לעבודה?',['75%','80%','85%','100%'],2,'לטייסים נדרשת חזרה ל־85%, ולעובדים אחרים ל־75%, ביחס לממוצע שנמצא בבדיקה הראשונית או החוזרת.'],
+ ['מתי מבוצעת הבדיקה הרפואית השנתית למי שעוסק ביישום מכלי טיס?',['בכל מועד בשנה','חודש לפחות לפני תחילת עונת היישום','בתוך חודש מתחילת העונה','רק בסיום העונה'],1,'התקנות מחייבות שהבדיקה השנתית לעוסקים ביישום באמצעות כלי טיס תבוצע חודש לפחות לפני תחילת עונת היישום.'],
+ ['מה נפח מיכל התרסיס של ה־T100 והספיקה המרבית עם שני מפזרים?',['60 ליטר, 20 ל׳/דק׳','100 ליטר, 30 ל׳/דק׳','100 ליטר, 40 ל׳/דק׳','150 ליטר, 30 ל׳/דק׳'],1,'מיכל 100 ליטר וספיקה מרבית של 30 ל׳/דק׳ עם שני מפזרים; 40 ל׳/דק׳ בתצורת ארבעה מפזרים. מיכל 150 ליטר הוא מיכל הפיזור למוצקים.'],
+ ['טסים ב־5 מ׳/ש׳, רוחב מעבר 7 מ׳, ספיקה 8 ל׳/דק׳. מה נפח התרסיס לדונם?',['1.9 ל׳','3.8 ל׳','7.6 ל׳','38 ל׳'],1,'(8×600)÷(18×7)=38.1 ל׳/הקטר, כלומר 3.81 ל׳/דונם. 5 מ׳/ש׳ הם 18 קמ״ש.'],
+ ['הכפלתם את מהירות הטיסה ולא שיניתם דבר אחר. מה קרה לנפח התרסיס לדונם?',['לא השתנה','גדל פי שניים','קטן בחצי','תלוי בגודל הטיפה'],2,'מהירות נמצאת במכנה של הנוסחה: הכפלתה מחצה את נפח התרסיס ליחידת שטח, ומכאן גם את המינון בפועל.'],
+ ['מה מאפיין תנאי אינברסיה?',['רוח חזקה ויציבה','רוח רפה מאוד ועשן שנמרח שטוח','גשם קל','חום גבוה ורוח משתנה'],1,'בהיפוך טמפרטורות האוויר כמעט לא מתערבב אנכית. הסימן הקלאסי הוא רוח רפה מאוד ועשן או אבק שנשארים שטוחים ונמרחים לצדדים.'],
+ ['מה קובע את מספר ימי ההמתנה לקטיף?',['החלטת המגדל','תווית התכשיר לאותו גידול','סוג המרסס','דרגת הרעילות בלבד'],1,'ימי ההמתנה מופיעים בתווית לכל צירוף של תכשיר וגידול, ונספרים מיום היישום האחרון.'],
+ ['מה המרחק הבטוח מקהל ומבעלי חיים בהפעלת ה־T100 לפי המדריך?',['3 מ׳','5 מ׳','מעל 10 מ׳','מעל 50 מ׳'],2,'המדריך מחייב לשמור מרחק בטוח של יותר מ־10 מטרים מקהל ומבעלי חיים, ולהתרחק מכבישים, ממקווי מים וממכשולים.'],
+ ['מתי יש לכייל מחדש את מד הספיקה?',['רק פעם בשנה','אחרי החלפת מפזרים או מעבר לנוזל בצמיגות שונה','רק אם יש הודעת שגיאה','אחרי כל סורטי'],1,'המדריך מחייב כיול מחדש בשינוי צמיגות, בפער גדול בין הכמות בפועל לתיאורטית, ואחרי החלפה או הוספה של מפזרים.']
+];
+function renderQuiz(){
+ $('quizbox').innerHTML=quiz.map((q,qi)=>{
+  const a=S.quiz[qi];
+  return `<div class="q"><h3>${qi+1}. ${esc(q[0])}</h3>
+   <div class="opts">${q[1].map((o,oi)=>{
+     let c='';
+     if(a!==undefined){ if(oi===q[2])c=' right'; else if(oi===a)c=' wrong'; }
+     return `<button type="button" class="opt${c}" data-q="${qi}" data-o="${oi}" ${a!==undefined?'disabled':''}>${esc(o)}</button>`}).join('')}</div>
+   ${a!==undefined?`<div class="exp"><b>${a===q[2]?'נכון.':'לא נכון.'}</b> ${esc(q[3])}</div>`:''}</div>`}).join('');
+ const answered=Object.keys(S.quiz).length, right=Object.entries(S.quiz).filter(([k,v])=>v===quiz[k][2]).length;
+ $('qbar').style.width=(answered/quiz.length*100)+'%';
+ $('qscore').textContent=answered?`נענו ${answered} מתוך ${quiz.length}, מהן ${right} נכונות.`:'טרם נענתה שאלה.';
+ $('quizbox').querySelectorAll('button.opt').forEach(b=>{
+  b.addEventListener('click',()=>{S.quiz[b.dataset.q]=+b.dataset.o;save();renderQuiz()});
+ });
+}
+renderQuiz();
+$('resetquiz').addEventListener('click',()=>{S.quiz={};save();renderQuiz()});
+
+/* ---------- glossary ---------- */
+const gloss=[
+ ['LD50','המנה הקטלנית לחמישים אחוז מחיות הניסוי, במ״ג לק״ג משקל גוף. מספר נמוך = רעילות גבוהה.'],
+ ['PHI','ימי המתנה לקטיף — המינימום בין היישום האחרון לקטיף.'],
+ ['MRL','רמת שארית מרבית מותרת בתוצרת.'],
+ ['REI','תקופת כניסה מחודשת — הזמן שאסור להיכנס לשטח בלי מגן.'],
+ ['רחף','תנועת טיפות אל מחוץ לשטח המטופל.'],
+ ['VMD','קוטר נפח תיכון — חצי מנפח התרסיס בטיפות גדולות ממנו וחצי בקטנות ממנו. זה הגודל שהתקנה מדברת עליו.'],
+ ['נפח תרסיס','ליטרים של תמיסה ליחידת שטח. לא כמות החומר הפעיל.'],
+ ['חומר פעיל','המולקולה שמדבירה. המינון בתווית מתייחס לתכשיר המסחרי, אלא אם נאמר אחרת.'],
+ ['פיטוטוקסיות','נזק לצמח מהתכשיר עצמו — בגידול המטופל או בשכן שקיבל רחף.'],
+ ['עמידות','אוכלוסיית פגע שחדלה להיות רגישה למנגנון פעולה. נבלמת בסבב בין קבוצות כימיות.'],
+ ['אינברסיה','היפוך טמפרטורות שמונע ערבוב אנכי ומחזיק טיפות תלויות באוויר.'],
+ ['אדג׳ובנט','חומר עזר — מרטיב, מדביק או מקטין רחף. גם הוא לפי התווית.'],
+ ['כולינאסטרז','האנזים שזרחנים אורגניים וקרבמטים מעכבים; רמתו בדם היא מדד החשיפה.'],
+ ['כיול','התאמת ספיקה, מהירות ורוחב מעבר כך שהמינון בפועל יהיה המינון שבתווית.']
+];
+$('glossary').innerHTML=gloss.map(([a,b])=>`<div class="card" style="padding:14px 16px"><h4>${esc(a)}</h4><p class="note" style="margin:4px 0 0;font-size:14.5px">${esc(b)}</p></div>`).join('');
+
+/* ---------- hot reload state ---------- */
+if(window.claude?.hot?.ready){
+ window.claude.hot.ready(d=>{
+  if(d&&typeof d==='object'&&d.sim){S=Object.assign(S,d);
+   simDefs.forEach(([k])=>{const el=$('s_'+k);if(el)el.value=S.sim[k]});
+   mixDefs.forEach(([k])=>{const el=$('m_'+k);if(el)el.value=S.mix[k]});
+   $('d_um').value=S.drop;
+   simRender();mixRender();dropRender();renderChecks();renderQuiz();}
+ });
+}
+}
+</script>
+</body>
+</html>
